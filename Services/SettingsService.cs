@@ -1,0 +1,72 @@
+using System;
+using System.IO;
+using System.Text.Json;
+
+namespace Digit.Services;
+
+public class SettingsService : ISettingsService
+{
+    private const string SettingsFile = "settings.json";
+    private SettingsData _data;
+
+    public string Theme
+    {
+        get => _data.Theme;
+        set { _data.Theme = value; Save(); }
+    }
+
+    public string Language
+    {
+        get => _data.Language;
+        set { _data.Language = value; Save(); }
+    }
+
+    public bool OpenLastProject
+    {
+        get => _data.OpenLastProject;
+        set { _data.OpenLastProject = value; Save(); }
+    }
+
+    public string? LastProjectPath
+    {
+        get => _data.LastProjectPath;
+        set { _data.LastProjectPath = value; Save(); }
+    }
+
+    public SettingsService()
+    {
+        _data = Load();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            var json = JsonSerializer.Serialize(_data, new JsonSerializerOptions { WriteIndented = true });
+            File.WriteAllText(SettingsFile, json);
+        }
+        catch { /* Ignore save errors for now */ }
+    }
+
+    private SettingsData Load()
+    {
+        try
+        {
+            if (File.Exists(SettingsFile))
+            {
+                var json = File.ReadAllText(SettingsFile);
+                return JsonSerializer.Deserialize<SettingsData>(json) ?? new SettingsData();
+            }
+        }
+        catch { }
+        return new SettingsData();
+    }
+
+    private class SettingsData
+    {
+        public string Theme { get; set; } = "Dark";
+        public string Language { get; set; } = "English";
+        public bool OpenLastProject { get; set; } = false;
+        public string? LastProjectPath { get; set; }
+    }
+}

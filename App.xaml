@@ -1,0 +1,41 @@
+<Application x:Class="Digit.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Digit.Views"
+             xmlns:vm="clr-namespace:Digit.ViewModels"
+             xmlns:entry="clr-namespace:Digit">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/BeyondWPF.Controls;component/Themes/Generic.xaml"/>
+                <ResourceDictionary Source="Styles/SidebarStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            
+            <!-- Premium Dark Theme Colors mapped to BeyondWPF -->
+            <!-- We remove hardcoded definitions to let Views fall back to DynamicResources if they use standard keys. 
+                 Or we ALIAS them here if Digit uses custom keys. -->
+            
+            <!-- PrimaryBrush -> SystemAccentBrush (Aliased via DynamicResource?) No, standard XAML alias pattern: -->
+            <!-- We will rely on MultiReplace in Views to switch keys. So here we DELETE the old keys to force usage of new ones and avoid confusion/hiding. -->
+            <!-- EXCEPT specific ones that don't exist in BeyondWPF -->
+            
+            <SolidColorBrush x:Key="SidebarBrush" Color="#1E1E1E"/> <!-- Keep Sidebar specific if BeyondWPF doesn't have one -->
+            <SolidColorBrush x:Key="CardBrush" Color="{Binding Color, Source={StaticResource ControlLightBrush}}"/>
+            <Color x:Key="CardHoverColor">#2D2D30</Color> <!-- Keep for now -->
+            
+            <!-- Removed: BackgroundBrush, ForegroundBrush, PrimaryBrush, BorderBrush. 
+                 Views MUST be updated to use ControlDarkBrush, TextBrush, SystemAccentBrush, BorderLightBrush. -->
+            
+            <!-- ViewModels to Views Mapping -->
+            <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+                <local:DashboardView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:RepoDetailViewModel}">
+                <local:RepoDetailView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+                <local:SettingsView />
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>
