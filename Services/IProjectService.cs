@@ -19,6 +19,20 @@ public class ProjectItem
     public string Name { get; set; }
     public string Path { get; set; }
     public string Group { get; set; }
+    public string? RemoteUrl { get; set; }
+
+    public string LogoKind 
+    {
+        get
+        {
+            if (string.IsNullOrEmpty(RemoteUrl)) return "SourceBranch"; // Specific default
+            if (RemoteUrl.Contains("gitlab", StringComparison.OrdinalIgnoreCase)) return "Gitlab";
+            if (RemoteUrl.Contains("github", StringComparison.OrdinalIgnoreCase)) return "Github";
+            if (RemoteUrl.Contains("bitbucket", StringComparison.OrdinalIgnoreCase)) return "Bitbucket";
+            if (RemoteUrl.Contains("azure", StringComparison.OrdinalIgnoreCase)) return "MicrosoftAzureDevops";
+            return "Git";
+        }
+    }
     
     private string _initials = string.Empty;
     public string Initials 
@@ -39,12 +53,13 @@ public class ProjectItem
     
     public ProjectItem() { }
 
-    public ProjectItem(string name, string path, string group = "General", string[]? tags = null, bool isAddButton = false)
+    public ProjectItem(string name, string path, string group = "General", string[]? tags = null, bool isAddButton = false, string? remoteUrl = null)
     {
         Name = name;
         Path = path;
         Group = group;
         IsAddButton = isAddButton;
+        RemoteUrl = remoteUrl;
         // Initials computed in getter
         Tags = tags ?? Array.Empty<string>();
     }

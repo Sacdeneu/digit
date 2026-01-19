@@ -86,3 +86,15 @@ C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Digit.sour
 C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Digit.csproj.Up2Date
 C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Digit.genruntimeconfig.cache
 C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\ref\Digit.dll
+C:\Users\Alexandre\Desktop\antigravity\digit\bin\Debug\net8.0-windows\BeyondWPF.Controls.dll
+C:\Users\Alexandre\Desktop\antigravity\digit\bin\Debug\net8.0-windows\BeyondWPF.Controls.pdb
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\NewBranchDialog.baml
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\NewBranchDialog.g.cs
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\NewTagDialog.baml
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\NewTagDialog.g.cs
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\Components\RepoDetailPanel.g.cs
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\Components\RepoGraph.g.cs
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\Components\RepoSidebar.g.cs
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\Components\RepoDetailPanel.baml
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\Components\RepoGraph.baml
+C:\Users\Alexandre\Desktop\antigravity\digit\obj\Debug\net8.0-windows\Views\Components\RepoSidebar.baml

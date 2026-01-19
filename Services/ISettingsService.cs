@@ -9,5 +9,8 @@ public interface ISettingsService
     bool OpenLastProject { get; set; }
     string? LastProjectPath { get; set; }
 
+    bool IsEditorEnabled(string editorId);
+    void SetEditorEnabled(string editorId, bool enabled);
+
     void Save();
 }

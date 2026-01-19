@@ -9,6 +9,7 @@
       "Digit/1.0.0": {
         "dependencies": {
           "BeyondWPF.Common": "1.0.0",
+          "BeyondWPF.Controls": "1.0.0",
           "BeyondWPF.Core": "1.0.0",
           "CommunityToolkit.Mvvm": "8.4.0",
           "LibGit2Sharp": "0.30.0",
@@ -552,7 +553,9 @@
       },
       "BeyondWPF.Common/1.0.0": {
         "dependencies": {
-          "BeyondWPF.Core": "1.0.0"
+          "BeyondWPF.Core": "1.0.0",
+          "CommunityToolkit.Mvvm": "8.4.0",
+          "Microsoft.Extensions.DependencyInjection": "9.0.0"
         },
         "runtime": {
           "BeyondWPF.Common.dll": {
@@ -561,7 +564,21 @@
           }
         }
       },
+      "BeyondWPF.Controls/1.0.0": {
+        "dependencies": {
+          "BeyondWPF.Core": "1.0.0"
+        },
+        "runtime": {
+          "BeyondWPF.Controls.dll": {
+            "assemblyVersion": "1.0.0.0",
+            "fileVersion": "1.0.0.0"
+          }
+        }
+      },
       "BeyondWPF.Core/1.0.0": {
+        "dependencies": {
+          "CommunityToolkit.Mvvm": "8.4.0"
+        },
         "runtime": {
           "BeyondWPF.Core.dll": {
             "assemblyVersion": "1.0.0.0",
@@ -837,6 +854,11 @@
       "hashPath": "system.text.json.9.0.0.nupkg.sha512"
     },
     "BeyondWPF.Common/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "BeyondWPF.Controls/1.0.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""

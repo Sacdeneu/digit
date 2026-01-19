@@ -7,8 +7,19 @@
         xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
         mc:Ignorable="d"
         Title="Digit" Height="800" Width="1200"
-        WindowStartupLocation="CenterScreen">
-    <Grid Background="{DynamicResource ControlDarkBrush}">
+        WindowStartupLocation="CenterScreen"
+        xmlns:helpers="clr-namespace:BeyondWPF.Controls.Helpers;assembly=BeyondWPF.Controls"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        helpers:CornerRadiusHelper.CornerRadius="12">
+    
+    <WindowChrome.WindowChrome>
+        <WindowChrome GlassFrameThickness="0" CornerRadius="0" CaptionHeight="0" ResizeBorderThickness="5"/>
+    </WindowChrome.WindowChrome>
+
+    <Border Background="{DynamicResource ControlDarkBrush}" CornerRadius="{Binding Path=(helpers:CornerRadiusHelper.CornerRadius), RelativeSource={RelativeSource AncestorType=Window}}">
+        <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="60"/>
             <ColumnDefinition Width="*"/>
@@ -84,4 +95,5 @@
         <!-- Main Content -->
         <ContentControl Grid.Column="1" Content="{Binding CurrentView}"/>
     </Grid>
+    </Border>
 </Window>

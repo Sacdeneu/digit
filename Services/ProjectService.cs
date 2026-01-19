@@ -10,8 +10,11 @@ public class ProjectService : IProjectService
 
     private const string SaveFile = "projects.json";
 
-    public ProjectService()
+    private readonly IGitService _gitService;
+
+    public ProjectService(IGitService gitService)
     {
+        _gitService = gitService;
         LoadProjects();
         if (!Projects.Any())
         {
@@ -35,6 +38,7 @@ public class ProjectService : IProjectService
             var items = System.Text.Json.JsonSerializer.Deserialize<List<ProjectItem>>(json);
             if (items != null)
             {
+                bool needSave = false;
                 foreach (var item in items) 
                 {
                     // Ensure Initials is computed if empty
@@ -42,8 +46,17 @@ public class ProjectService : IProjectService
                     {
                         item.Initials = item.Name.Substring(0, 1).ToUpper();
                     }
+                    
+                    // Fetch RemoteUrl if missing and not an Add button
+                    if (!item.IsAddButton && string.IsNullOrEmpty(item.RemoteUrl) && !string.IsNullOrEmpty(item.Path))
+                    {
+                        item.RemoteUrl = _gitService.GetRemoteUrl(item.Path);
+                        needSave = true; // We enhanced the data, so save back
+                    }
+
                     Projects.Add(item);
                 }
+                if (needSave) SaveProjects();
             }
         }
         catch { /* Ignore corrupt file */ }
@@ -61,18 +74,20 @@ public class ProjectService : IProjectService
 
     public void AddProject(string name, string path, string group)
     {
+        var remoteUrl = _gitService.GetRemoteUrl(path);
+
         // Find if we have an Add button for this group
         var addButton = Projects.FirstOrDefault(p => p.IsAddButton && p.Group == group);
         if (addButton != null)
         {
              // Add BEFORE the button in the same group
             var index = Projects.IndexOf(addButton);
-            Projects.Insert(index, new ProjectItem(name, path, group));
+            Projects.Insert(index, new ProjectItem(name, path, group, null, false, remoteUrl));
         }
         else
         {
              // Group doesn't exist or button missing, create both
-             Projects.Add(new ProjectItem(name, path, group));
+             Projects.Add(new ProjectItem(name, path, group, null, false, remoteUrl));
              Projects.Add(ProjectItem.CreateAddButton(group));
         }
         SaveProjects();

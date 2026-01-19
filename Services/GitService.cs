@@ -21,6 +21,14 @@ public class GitService : IGitService
         return repo.Head.FriendlyName;
     }
 
+    public string? GetRemoteUrl(string path)
+    {
+        if (!IsValidGitRepo(path)) return null;
+        using var repo = new Repository(path);
+        var remote = repo.Network.Remotes["origin"] ?? repo.Network.Remotes.FirstOrDefault();
+        return remote?.Url;
+    }
+
     public IEnumerable<string> GetBranches(string path)
     {
         if (!IsValidGitRepo(path)) return Enumerable.Empty<string>();
@@ -33,13 +41,86 @@ public class GitService : IGitService
         if (!IsValidGitRepo(path)) return Enumerable.Empty<CommitItem>();
         
         using var repo = new Repository(path);
-        // Take top 50 commits
-        return repo.Commits.Take(50).Select(c => new CommitItem(
-            c.MessageShort,
-            c.Author.Name,
-            c.Author.When.ToString("g"),
-            c.Sha.Substring(0, 7)
-        )).ToList();
+
+        // Pre-fetch Refs
+        var refMap = new Dictionary<string, List<GitRef>>();
+
+        // Collect all branch tips to query from
+        var branchTips = new HashSet<string>();
+
+        // Local Branches
+        foreach(var b in repo.Branches.Where(b => !b.IsRemote))
+        {
+            if (b.Tip == null) continue;
+            if (!refMap.ContainsKey(b.Tip.Sha)) refMap[b.Tip.Sha] = new List<GitRef>();
+            refMap[b.Tip.Sha].Add(new GitRef(b.FriendlyName, RefType.Branch));
+            branchTips.Add(b.Tip.Sha);
+        }
+
+        // Remote Branches
+        foreach(var b in repo.Branches.Where(b => b.IsRemote))
+        {
+             if (b.Tip == null) continue;
+             if (!refMap.ContainsKey(b.Tip.Sha)) refMap[b.Tip.Sha] = new List<GitRef>();
+             refMap[b.Tip.Sha].Add(new GitRef(b.FriendlyName, RefType.RemoteBranch));
+             branchTips.Add(b.Tip.Sha);
+        }
+
+        // Tags
+        foreach(var t in repo.Tags)
+        {
+             if (t.Target == null) continue;
+             var targetSha = t.Target.Sha;
+             if (t.Target is TagAnnotation ann) targetSha = ann.Target.Sha;
+
+             if (!refMap.ContainsKey(targetSha)) refMap[targetSha] = new List<GitRef>();
+             refMap[targetSha].Add(new GitRef(t.FriendlyName, RefType.Tag));
+        }
+
+        // Query commits from all branch tips using CommitFilter
+        var filter = new CommitFilter
+        {
+            IncludeReachableFrom = branchTips,
+            SortBy = CommitSortStrategies.Topological | CommitSortStrategies.Time
+        };
+
+        var authorColorMap = new Dictionary<string, int>();
+        int nextColorIndex = 0;
+        
+        return repo.Commits.QueryBy(filter).Take(200).Select(c => 
+        {
+            var authorName = c.Author.Name;
+            var initials = GetAuthorInitials(authorName);
+            
+            // Assign color based on author
+            if (!authorColorMap.ContainsKey(authorName))
+            {
+                authorColorMap[authorName] = nextColorIndex++ % 6;
+            }
+            
+            return new CommitItem(
+                c.MessageShort,
+                authorName,
+                initials,
+                c.Author.When.ToString("g"),
+                c.Sha.Substring(0, 7),
+                c.Parents.Select(p => p.Sha.Substring(0, 7)).ToList(),
+                refMap.ContainsKey(c.Sha) ? refMap[c.Sha] : new List<GitRef>(),
+                authorColorMap[authorName],
+                c.Author.Email
+            );
+        }).ToList();
+    }
+    
+    private static string GetAuthorInitials(string authorName)
+    {
+        if (string.IsNullOrWhiteSpace(authorName)) return "?";
+        var parts = authorName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+        {
+            return (parts[0][0].ToString() + parts[1][0].ToString()).ToUpper();
+        }
+        return authorName.Length >= 2 ? authorName.Substring(0, 2).ToUpper() : authorName.ToUpper();
     }
     
     public IEnumerable<string> GetCommitFiles(string repoPath, string sha)
@@ -209,5 +290,77 @@ public class GitService : IGitService
              // We are not handling credentials here yet. LibGit2Sharp might use CredentialManager if configured.
              repo.Network.Push(remote, repo.Head.CanonicalName, new PushOptions());
         }
+    }
+
+    public void Checkout(string repoPath, string branchName)
+    {
+        using var repo = new Repository(repoPath);
+        // Handle remote branch checkout (create local tracking)
+        // Simplified: just try standard checkout. LibGit2Sharp handles string lookup.
+        // If it's a remote branch "origin/main", we might want to create a local "main".
+        // For MVP: Just pass the name.
+        
+        Branch branch = repo.Branches[branchName];
+        if (branch != null)
+        {
+            // If remote and no local, create local?
+             if (branch.IsRemote)
+             {
+                 // Check if local exists
+                 var localName = branch.FriendlyName.Replace(branch.RemoteName + "/", "");
+                 var local = repo.Branches[localName];
+                 if (local == null)
+                 {
+                     local = repo.CreateBranch(localName, branch.Tip);
+                     repo.Branches.Update(local, b => b.TrackedBranch = branch.CanonicalName);
+                 }
+                 branch = local;
+             }
+             Commands.Checkout(repo, branch);
+        }
+    }
+
+    public void CreateBranch(string repoPath, string branchName, string? targetSha = null)
+    {
+        using var repo = new Repository(repoPath);
+        if (string.IsNullOrEmpty(targetSha))
+        {
+            repo.CreateBranch(branchName);
+        }
+        else
+        {
+            var commit = repo.Lookup<Commit>(targetSha);
+            if (commit != null) repo.CreateBranch(branchName, commit);
+        }
+    }
+
+    public void CreateTag(string repoPath, string tagName, string? targetSha = null)
+    {
+        using var repo = new Repository(repoPath);
+        if (string.IsNullOrEmpty(targetSha))
+        {
+            repo.ApplyTag(tagName);
+        }
+        else
+        {
+            var commit = repo.Lookup<Commit>(targetSha);
+            if (commit != null) repo.ApplyTag(tagName, commit.Sha);
+        }
+    }
+
+    public void DeleteBranch(string repoPath, string branchName)
+    {
+        using var repo = new Repository(repoPath);
+        var branch = repo.Branches[branchName];
+        if (branch != null)
+        {
+            repo.Branches.Remove(branch);
+        }
+    }
+
+    public void DeleteTag(string repoPath, string tagName)
+    {
+        using var repo = new Repository(repoPath);
+        repo.Tags.Remove(tagName);
     }
 }

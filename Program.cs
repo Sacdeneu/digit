@@ -14,13 +14,9 @@ namespace Digit;
 /// <summary>
 /// Main entry point for the application.
 /// </summary>
-public class Program : ApplicationBase
+public class Program
 {
     public static IHost? AppHost { get; private set; }
-
-    public Program(Application application) : base(application)
-    {
-    }
 
     [STAThread]
     public static void Main(string[] args)
@@ -36,6 +32,8 @@ public class Program : ApplicationBase
                     services.AddSingleton<IProjectService, ProjectService>();
                     services.AddSingleton<ISettingsService, SettingsService>();
                     services.AddSingleton<IThemeService, ThemeService>();
+                    services.AddSingleton<IGraphService, GraphService>();
+                    services.AddSingleton<IEditorService, EditorService>();
                     
                     // Register ViewModels
                     services.AddSingleton<MainViewModel>();
@@ -61,10 +59,8 @@ public class Program : ApplicationBase
             themeService.ApplyTheme(BeyondWPF.Core.Enums.SystemTheme.Dark);
             themeService.ApplySystemAccent(true);
 
-            // Init BeyondWPF Base
-            var program = new Program(wpfApplication);
-            Initialize(mainWindow);
-
+            // Init Navigation if needed (handled in MainViewModel usually)
+            
             wpfApplication.MainWindow = mainWindow;
             mainWindow.Show();
             wpfApplication.Run();

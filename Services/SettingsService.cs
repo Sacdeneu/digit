@@ -33,6 +33,31 @@ public class SettingsService : ISettingsService
         set { _data.LastProjectPath = value; Save(); }
     }
 
+    public bool IsEditorEnabled(string editorId)
+    {
+        return !_data.DisabledEditors.Contains(editorId);
+    }
+
+    public void SetEditorEnabled(string editorId, bool enabled)
+    {
+        if (enabled)
+        {
+            if (_data.DisabledEditors.Contains(editorId))
+            {
+                _data.DisabledEditors.Remove(editorId);
+                Save();
+            }
+        }
+        else
+        {
+            if (!_data.DisabledEditors.Contains(editorId))
+            {
+                _data.DisabledEditors.Add(editorId);
+                Save();
+            }
+        }
+    }
+
     public SettingsService()
     {
         _data = Load();
@@ -68,5 +93,6 @@ public class SettingsService : ISettingsService
         public string Language { get; set; } = "English";
         public bool OpenLastProject { get; set; } = false;
         public string? LastProjectPath { get; set; }
+        public System.Collections.Generic.List<string> DisabledEditors { get; set; } = new();
     }
 }

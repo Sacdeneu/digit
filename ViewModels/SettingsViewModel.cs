@@ -7,6 +7,7 @@ namespace Digit.ViewModels;
 
 public partial class SettingsViewModel : ObservableObject
 {
+    private readonly IEditorService _editorService;
     private readonly ISettingsService _settingsService;
 
     [ObservableProperty]
@@ -20,14 +21,24 @@ public partial class SettingsViewModel : ObservableObject
 
     public ObservableCollection<string> Themes { get; } = new() { "Dark", "Light" };
     public ObservableCollection<string> Languages { get; } = new() { "English", "French" };
+    public ObservableCollection<EditorInfo> Editors => _editorService.Editors;
 
-    public SettingsViewModel(ISettingsService settingsService)
+    public SettingsViewModel(ISettingsService settingsService, IEditorService editorService)
     {
         _settingsService = settingsService;
+        _editorService = editorService;
         
         _selectedTheme = _settingsService.Theme;
         _selectedLanguage = _settingsService.Language;
         _openLastProject = _settingsService.OpenLastProject;
+    }
+
+    [RelayCommand]
+    private void ToggleEditor(EditorInfo editor)
+    {
+        if (editor == null) return;
+        _settingsService.SetEditorEnabled(editor.Id, editor.IsEnabled);
+        // No need to refresh list as we bound directly to the object which is already updated by the ToggleSwitch binding
     }
 
     partial void OnSelectedThemeChanged(string value)

@@ -10,11 +10,11 @@ none
 false
 TRACE;DEBUG;NET;NET8_0;NETCOREAPP;WINDOWS;WINDOWS7_0;NET5_0_OR_GREATER;NET6_0_OR_GREATER;NET7_0_OR_GREATER;NET8_0_OR_GREATER;NETCOREAPP3_0_OR_GREATER;NETCOREAPP3_1_OR_GREATER;WINDOWS7_0_OR_GREATER
 C:\Users\Alexandre\Desktop\antigravity\digit\App.xaml
-61847578300
+11-212746783
 
-20-715313480
-232167466303
-Styles\SidebarStyles.xaml;Views\DashboardView.xaml;Views\MainWindow.xaml;Views\NewGroupDialog.xaml;Views\RepoDetailView.xaml;Views\SettingsView.xaml;
+40596819752
+2331666542920
+Styles\SidebarStyles.xaml;Views\Components\RepoDetailPanel.xaml;Views\Components\RepoGraph.xaml;Views\Components\RepoSidebar.xaml;Views\DashboardView.xaml;Views\MainWindow.xaml;Views\NewBranchDialog.xaml;Views\NewGroupDialog.xaml;Views\NewTagDialog.xaml;Views\RepoDetailView.xaml;Views\SettingsView.xaml;
 
-True
+False
 

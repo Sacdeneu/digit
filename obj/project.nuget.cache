@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "dgSpecHash": "Kjh5hNqbEds=",
-  "success": false,
+  "dgSpecHash": "QYeOk5xLMy8=",
+  "success": true,
   "projectFilePath": "C:\\Users\\Alexandre\\Desktop\\antigravity\\digit\\Digit.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\Alexandre\\.nuget\\packages\\communitytoolkit.mvvm\\8.4.0\\communitytoolkit.mvvm.8.4.0.nupkg.sha512",
@@ -42,17 +42,5 @@
     "C:\\Users\\Alexandre\\.nuget\\packages\\system.text.encodings.web\\9.0.0\\system.text.encodings.web.9.0.0.nupkg.sha512",
     "C:\\Users\\Alexandre\\.nuget\\packages\\system.text.json\\9.0.0\\system.text.json.9.0.0.nupkg.sha512"
   ],
-  "logs": [
-    {
-      "code": "NU1105",
-      "level": "Error",
-      "message": "Les informations relatives au projet sont introuvables pour 'C:\\Users\\Alexandre\\Desktop\\antigravity\\beyondwpf\\BeyondWPF.Controls\\BeyondWPF.Controls.csproj'. Si vous utilisez Visual Studio, cela peut être dû au fait que le projet est déchargé ou qu'il ne fait pas partie de la solution actuelle. Dans ce cas, exécutez une restauration à partir de la ligne de commande. Sinon, il est possible que le fichier projet soit non valide ou que des cibles nécessaires à la restauration soient manquantes.",
-      "projectPath": "C:\\Users\\Alexandre\\Desktop\\antigravity\\digit\\Digit.csproj",
-      "filePath": "C:\\Users\\Alexandre\\Desktop\\antigravity\\digit\\Digit.csproj",
-      "libraryId": "C:\\Users\\Alexandre\\Desktop\\antigravity\\beyondwpf\\BeyondWPF.Controls\\BeyondWPF.Controls.csproj",
-      "targetGraphs": [
-        "net8.0-windows7.0"
-      ]
-    }
-  ]
+  "logs": []
 }

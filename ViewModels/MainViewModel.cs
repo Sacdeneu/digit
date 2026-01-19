@@ -17,6 +17,7 @@ public partial class MainViewModel : ObservableObject
     private object _currentView;
     
     private ObservableCollection<ProjectItem> _activeProjects = new();
+    public ObservableCollection<ProjectItem> ActiveProjects => _activeProjects;
     
     private readonly ISettingsService _settingsService;
 

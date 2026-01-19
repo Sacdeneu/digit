@@ -6,6 +6,7 @@ public interface IGitService
 {
     bool IsValidGitRepo(string path);
     string GetCurrentBranch(string path);
+    string? GetRemoteUrl(string path); // New method
     IEnumerable<CommitItem> GetCommits(string path);
     
     // New methods for Detail View
@@ -20,6 +21,11 @@ public interface IGitService
     bool CanPush(string repoPath);
     void Pull(string repoPath);
     void Push(string repoPath);
+    void Checkout(string repoPath, string branchName);
+    void CreateBranch(string repoPath, string branchName, string? targetSha = null);
+    void CreateTag(string repoPath, string tagName, string? targetSha = null);
+    void DeleteBranch(string repoPath, string branchName);
+    void DeleteTag(string repoPath, string tagName);
 }
 
 public record FileStatusItem(string Path, FileStatus Status, bool IsStaged);
@@ -33,4 +39,11 @@ public enum FileStatus
     Unknown
 }
 
-public record CommitItem(string Description, string Author, string Date, string Sha);
+public enum RefType { Branch, RemoteBranch, Tag, Head }
+public record GitRef(string Name, RefType Type);
+
+public record CommitItem(string Description, string Author, string AuthorInitials, string Date, string Sha, List<string> ParentShas, List<GitRef> Refs, int ColorIndex, string AuthorEmail = "")
+{
+    public string ShaShort => Sha;
+    public string GravatarUrl => !string.IsNullOrEmpty(AuthorEmail) ? Digit.Helpers.GravatarHelper.GetAvatarUrl(AuthorEmail) : string.Empty;
+}

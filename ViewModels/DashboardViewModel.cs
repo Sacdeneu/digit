@@ -11,22 +11,44 @@ public partial class DashboardViewModel : ObservableObject
 {
     private readonly INavigationService _navigationService;
     private readonly IProjectService _projectService;
+    private readonly IEditorService _editorService;
 
     [ObservableProperty]
     private string _title = "Projects";
 
     public ICollectionView ProjectsView { get; }
+    
+    public ObservableCollection<EditorInfo> Editors => _editorService.Editors;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
 
-    public DashboardViewModel(INavigationService navigationService, IProjectService projectService)
+    public DashboardViewModel(INavigationService navigationService, IProjectService projectService, IEditorService editorService)
     {
         _navigationService = navigationService;
         _projectService = projectService;
+        _editorService = editorService;
 
         ProjectsView = CollectionViewSource.GetDefaultView(_projectService.Projects);
         ProjectsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ProjectItem.Group)));
+    }
+
+    [RelayCommand]
+    private void OpenInEditor(ProjectItem project)
+    {
+        // This might be tricky if we want specific editor buttons. 
+        // If the command parameter is the EditorInfo, we need the project too.
+        // We can use a custom object or Tuple, OR separate command.
+    }
+    
+    [RelayCommand]
+    private void OpenProjectInEditor(object[] values)
+    {
+         // WPF MultiBinding converter usually needed for CommandParameter
+         if (values != null && values.Length == 2 && values[0] is ProjectItem project && values[1] is EditorInfo editor)
+         {
+             _editorService.OpenProject(project.Path, editor.Id);
+         }
     }
 
     [RelayCommand]
