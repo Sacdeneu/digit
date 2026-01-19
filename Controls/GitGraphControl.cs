@@ -289,36 +289,61 @@ namespace Digit.Controls
                     // Normal Commit: Avatar
                     var avatarRadius = 10.0; 
                     
-                    // Get author color based on ColorIndex
-                    var authorColor = authorColors[node.Commit.ColorIndex % authorColors.Count];
-                    var authorBrush = new SolidColorBrush(authorColor);
-                    
                     // Highlight hovered node with outer ring
                     if (_hoveredNode == node)
                     {
                         drawingContext.DrawEllipse(Brushes.White, null, center, avatarRadius + 2, avatarRadius + 2);
                     }
                     
-                    // Draw avatar circle background
-                    drawingContext.DrawEllipse(authorBrush, new Pen(Brushes.White, 1.5), center, avatarRadius, avatarRadius);
-                    
-                    // Draw author initials
-                    if (!string.IsNullOrEmpty(node.Commit.AuthorInitials))
+                    bool drawnGravatar = false;
+                    if (!string.IsNullOrEmpty(node.Commit.GravatarUrl))
                     {
-                        var initialsText = new FormattedText(
-                            node.Commit.AuthorInitials,
-                            System.Globalization.CultureInfo.CurrentCulture,
-                            FlowDirection.LeftToRight,
-                            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
-                            9,
-                            Brushes.White,
-                            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                        try 
+                        {
+                            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+                            bitmap.BeginInit();
+                            bitmap.UriSource = new Uri(node.Commit.GravatarUrl);
+                            bitmap.DecodePixelWidth = 40;
+                            bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                            bitmap.EndInit();
+
+                            var brush = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
+                            drawingContext.DrawEllipse(brush, new Pen(Brushes.White, 1.5), center, avatarRadius, avatarRadius);
+                            drawnGravatar = true;
+                        }
+                        catch 
+                        {
+                            // Fallback to initials on error
+                        }
+                    }
+
+                    if (!drawnGravatar)
+                    {
+                        // Get author color based on ColorIndex
+                        var authorColor = authorColors[node.Commit.ColorIndex % authorColors.Count];
+                        var authorBrush = new SolidColorBrush(authorColor);
                         
-                        var textPos = new Point(
-                            center.X - initialsText.Width / 2,
-                            center.Y - initialsText.Height / 2);
+                        // Draw avatar circle background
+                        drawingContext.DrawEllipse(authorBrush, new Pen(Brushes.White, 1.5), center, avatarRadius, avatarRadius);
                         
-                        drawingContext.DrawText(initialsText, textPos);
+                        // Draw author initials
+                        if (!string.IsNullOrEmpty(node.Commit.AuthorInitials))
+                        {
+                            var initialsText = new FormattedText(
+                                node.Commit.AuthorInitials,
+                                System.Globalization.CultureInfo.CurrentCulture,
+                                FlowDirection.LeftToRight,
+                                new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
+                                9,
+                                Brushes.White,
+                                VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                            
+                            var textPos = new Point(
+                                center.X - initialsText.Width / 2,
+                                center.Y - initialsText.Height / 2);
+                            
+                            drawingContext.DrawText(initialsText, textPos);
+                        }
                     }
                 }
             }
