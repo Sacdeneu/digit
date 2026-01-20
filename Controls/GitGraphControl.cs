@@ -19,6 +19,26 @@ namespace Digit.Controls
             set { SetValue(GraphDataProperty, value); }
         }
 
+        public static readonly DependencyProperty HighlightedBranchNameProperty =
+            DependencyProperty.Register("HighlightedBranchName", typeof(string), typeof(GitGraphControl),
+                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public string? HighlightedBranchName
+        {
+            get { return (string?)GetValue(HighlightedBranchNameProperty); }
+            set { SetValue(HighlightedBranchNameProperty, value); }
+        }
+
+        public static readonly DependencyProperty HoveredCommitProperty =
+            DependencyProperty.Register("HoveredCommit", typeof(Digit.Services.CommitItem), typeof(GitGraphControl),
+                new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+        public Digit.Services.CommitItem? HoveredCommit
+        {
+            get { return (Digit.Services.CommitItem?)GetValue(HoveredCommitProperty); }
+            set { SetValue(HoveredCommitProperty, value); }
+        }
+
         private const double RowHeight = 28.0;
         private const double LaneWidth = 14.0;
         private const double NodeRadius = 10.0; // Avatar circle radius
@@ -29,6 +49,8 @@ namespace Digit.Controls
         private bool _isDragging = false;
         private DateTime _lastClickTime = DateTime.MinValue;
         private Digit.Services.GraphNode? _lastClickedNode = null;
+        private Point _dragPosition;
+        private readonly Dictionary<string, ImageBrush> _imageBrushCache = new();
 
         protected override Size MeasureOverride(Size availableSize)
         {
@@ -112,6 +134,9 @@ namespace Digit.Controls
             
             if (_isDragging && _draggedNode != null)
             {
+                _dragPosition = pos;
+                InvalidateVisual();
+
                 // Check if we're over another node (potential drop target)
                 foreach (var node in GraphData.Nodes)
                 {
@@ -133,7 +158,7 @@ namespace Digit.Controls
             _hoveredNode = null;
             _hoveredBranchName = null;
             
-            // Find node under cursor
+            // 1. Find node under cursor
             foreach (var node in GraphData.Nodes)
             {
                 var center = GetPoint(node);
@@ -151,8 +176,29 @@ namespace Digit.Controls
                 }
             }
             
+            // 2. If no node, check for lane hover
             if (_hoveredNode == null && !_isDragging)
             {
+                double laneWidth = GetLaneWidth();
+                if (laneWidth > 2.0)
+                {
+                    int laneIndex = (int)Math.Round((pos.X - 24) / laneWidth);
+                    if (laneIndex >= 0 && laneIndex < GraphData.MaxLanes)
+                    {
+                        double laneX = 24 + laneIndex * laneWidth;
+                        if (Math.Abs(pos.X - laneX) < 10) // 10px tolerance
+                        {
+                            // Find the branch name for this lane
+                            // We look for any node on this lane that has a branch ref
+                            var nodeOnLane = GraphData.Nodes.FirstOrDefault(n => n.Lane == laneIndex && n.Commit.Refs.Any(r => r.Type == Digit.Services.RefType.Branch || r.Type == Digit.Services.RefType.RemoteBranch));
+                            if (nodeOnLane != null)
+                            {
+                                var branchRef = nodeOnLane.Commit.Refs.First(r => r.Type == Digit.Services.RefType.Branch || r.Type == Digit.Services.RefType.RemoteBranch);
+                                _hoveredBranchName = branchRef.Name;
+                            }
+                        }
+                    }
+                }
                 InvalidateVisual();
             }
         }
@@ -163,23 +209,6 @@ namespace Digit.Controls
             
             if (_isDragging && _draggedNode != null)
             {
-                var pos = e.GetPosition(this);
-                
-                // Check if we dropped on another node
-                foreach (var node in GraphData.Nodes)
-                {
-                    if (node == _draggedNode) continue;
-                    
-                    var center = GetPoint(node);
-                    var distance = (pos - center).Length;
-                    if (distance <= NodeRadius * 2)
-                    {
-                        // Show context menu for merge/rebase
-                        ShowBranchContextMenu(_draggedNode, node, e.GetPosition(this));
-                        break;
-                    }
-                }
-                
                 _isDragging = false;
                 _draggedNode = null;
                 ReleaseMouseCapture();
@@ -205,6 +234,19 @@ namespace Digit.Controls
         public event EventHandler<BranchDragDropEventArgs>? BranchDragDrop;
         public event EventHandler<BranchDoubleClickEventArgs>? BranchDoubleClick;
 
+        public Digit.Services.GraphNode? GetNodeAt(Point position)
+        {
+            if (GraphData == null) return null;
+            foreach (var node in GraphData.Nodes)
+            {
+                var center = GetPoint(node);
+                var distance = (position - center).Length;
+                if (distance <= 20) // Increased radius for easier dropping
+                    return node;
+            }
+            return null;
+        }
+
         protected override void OnRender(DrawingContext drawingContext)
         {
             base.OnRender(drawingContext);
@@ -222,6 +264,24 @@ namespace Digit.Controls
             double laneWidth = GetLaneWidth();
             bool drawEdges = laneWidth > 2.0;
 
+            // Resolve the active branch to highlight
+            string? activeBranch = HighlightedBranchName;
+            if (string.IsNullOrEmpty(activeBranch) && HoveredCommit != null)
+            {
+                // Try to find the branch name associated with the lane of the hovered commit
+                var commitNode = GraphData.Nodes.FirstOrDefault(n => n.Commit.Sha == HoveredCommit.Sha);
+                if (commitNode != null)
+                {
+                    var laneNode = GraphData.Nodes.FirstOrDefault(n => n.Lane == commitNode.Lane && n.Commit.Refs.Any(r => r.Type == Digit.Services.RefType.Branch || r.Type == Digit.Services.RefType.RemoteBranch));
+                    if (laneNode != null)
+                    {
+                        var branchRef = laneNode.Commit.Refs.First(r => r.Type == Digit.Services.RefType.Branch || r.Type == Digit.Services.RefType.RemoteBranch);
+                        activeBranch = branchRef.Name;
+                    }
+                }
+            }
+            if (string.IsNullOrEmpty(activeBranch)) activeBranch = _hoveredBranchName;
+
             if (drawEdges)
             {
                 var edgePenThickness = 2.0;
@@ -229,8 +289,25 @@ namespace Digit.Controls
                 foreach (var edge in GraphData.Edges)
                 {
                     var brush = _laneColors[edge.ColorIndex % _laneColors.Count];
-                    var pen = new Pen(brush, edgePenThickness);
                     
+                    // Highlight lane if it matches hovered/highlighted branch
+                    var isHighlighted = false;
+                    if (!string.IsNullOrEmpty(activeBranch))
+                    {
+                        if (edge.From.Commit.Refs.Any(r => r.Name == activeBranch) || 
+                            edge.To.Commit.Refs.Any(r => r.Name == activeBranch))
+                        {
+                            isHighlighted = true;
+                        }
+                    }
+
+                    var pen = new Pen(brush, isHighlighted ? 3.0 : edgePenThickness);
+                    if (!string.IsNullOrEmpty(activeBranch) && !isHighlighted)
+                    {
+                        pen.Brush = pen.Brush.Clone();
+                        pen.Brush.Opacity = 0.15;
+                    }
+
                     var p1 = GetPoint(edge.From);
                     var p2 = GetPoint(edge.To);
 
@@ -289,66 +366,87 @@ namespace Digit.Controls
                     // Normal Commit: Avatar
                     var avatarRadius = 10.0; 
                     
-                    // Highlight hovered node with outer ring
-                    if (_hoveredNode == node)
+                    // Highlight hovered/highlighted node with outer ring
+                    var isNodeHighlighted = _hoveredNode == node || (activeBranch != null && node.Commit.Refs.Any(r => r.Name == activeBranch));
+                    if (isNodeHighlighted)
                     {
                         drawingContext.DrawEllipse(Brushes.White, null, center, avatarRadius + 2, avatarRadius + 2);
                     }
                     
-                    bool drawnGravatar = false;
-                    if (!string.IsNullOrEmpty(node.Commit.GravatarUrl))
-                    {
-                        try 
-                        {
-                            var bitmap = new System.Windows.Media.Imaging.BitmapImage();
-                            bitmap.BeginInit();
-                            bitmap.UriSource = new Uri(node.Commit.GravatarUrl);
-                            bitmap.DecodePixelWidth = 40;
-                            bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                            bitmap.EndInit();
+                    // ALWAYS Draw Initials first as fallback
+                    var authorColor = authorColors[node.Commit.ColorIndex % authorColors.Count];
+                    var authorBrush = new SolidColorBrush(authorColor);
 
-                            var brush = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
-                            drawingContext.DrawEllipse(brush, new Pen(Brushes.White, 1.5), center, avatarRadius, avatarRadius);
-                            drawnGravatar = true;
-                        }
-                        catch 
-                        {
-                            // Fallback to initials on error
-                        }
+                    if (!string.IsNullOrEmpty(activeBranch) && !isNodeHighlighted)
+                    {
+                        authorBrush = authorBrush.Clone();
+                        authorBrush.Opacity = 0.2;
+                    }
+                    
+                    // Draw avatar circle background
+                    drawingContext.DrawEllipse(authorBrush, new Pen(Brushes.White, isNodeHighlighted ? 2.0 : 1.0), center, avatarRadius, avatarRadius);
+                    
+                    // Draw author initials
+                    if (!string.IsNullOrEmpty(node.Commit.AuthorInitials))
+                    {
+                        var initialsText = new FormattedText(
+                            node.Commit.AuthorInitials,
+                            System.Globalization.CultureInfo.CurrentCulture,
+                            FlowDirection.LeftToRight,
+                            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
+                            9,
+                            Brushes.White,
+                            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                        
+                        var textPos = new Point(
+                            center.X - initialsText.Width / 2,
+                            center.Y - initialsText.Height / 2);
+                        
+                        drawingContext.DrawText(initialsText, textPos);
                     }
 
-                    if (!drawnGravatar)
+                    // Then try to overlay Gravatar
+                    if (!string.IsNullOrEmpty(node.Commit.GravatarUrl))
                     {
-                        // Get author color based on ColorIndex
-                        var authorColor = authorColors[node.Commit.ColorIndex % authorColors.Count];
-                        var authorBrush = new SolidColorBrush(authorColor);
-                        
-                        // Draw avatar circle background
-                        drawingContext.DrawEllipse(authorBrush, new Pen(Brushes.White, 1.5), center, avatarRadius, avatarRadius);
-                        
-                        // Draw author initials
-                        if (!string.IsNullOrEmpty(node.Commit.AuthorInitials))
+                        if (_imageBrushCache.TryGetValue(node.Commit.GravatarUrl, out var cachedBrush))
                         {
-                            var initialsText = new FormattedText(
-                                node.Commit.AuthorInitials,
-                                System.Globalization.CultureInfo.CurrentCulture,
-                                FlowDirection.LeftToRight,
-                                new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
-                                9,
-                                Brushes.White,
-                                VisualTreeHelper.GetDpi(this).PixelsPerDip);
-                            
-                            var textPos = new Point(
-                                center.X - initialsText.Width / 2,
-                                center.Y - initialsText.Height / 2);
-                            
-                            drawingContext.DrawText(initialsText, textPos);
+                            if (cachedBrush.ImageSource is System.Windows.Media.Imaging.BitmapImage { IsDownloading: false })
+                            {
+                                drawingContext.DrawEllipse(cachedBrush, new Pen(Brushes.White, 1.5), center, avatarRadius, avatarRadius);
+                            }
+                        }
+                        else
+                        {
+                            // Start loading and cache it
+                            try 
+                            {
+                                var bitmap = new System.Windows.Media.Imaging.BitmapImage();
+                                bitmap.BeginInit();
+                                bitmap.UriSource = new Uri(node.Commit.GravatarUrl);
+                                bitmap.DecodePixelWidth = 40;
+                                bitmap.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                                bitmap.EndInit();
+
+                                var brush = new ImageBrush(bitmap) { Stretch = Stretch.UniformToFill };
+                                _imageBrushCache[node.Commit.GravatarUrl] = brush;
+
+                                bitmap.DownloadCompleted += (s, ev) => {
+                                    _imageBrushCache[node.Commit.GravatarUrl] = brush;
+                                    InvalidateVisual();
+                                };
+                                bitmap.DownloadFailed += (s, ev) => {
+                                     // Remove from cache or mark as failed to avoid retrying
+                                     // We'll just leave it as IsDownloading=false if it fails
+                                     InvalidateVisual();
+                                };
+                            }
+                            catch { }
                         }
                     }
                 }
             }
             
-            // Draw tooltip for hovered branch
+            // Draw tooltip for hovered node
             if (_hoveredNode != null && !string.IsNullOrEmpty(_hoveredBranchName))
             {
                 var center = GetPoint(_hoveredNode);
@@ -369,6 +467,44 @@ namespace Digit.Controls
                 
                 drawingContext.DrawRectangle(new SolidColorBrush(Color.FromArgb(220, 30, 30, 30)), new Pen(Brushes.Gray, 1), tooltipRect);
                 drawingContext.DrawText(tooltipText, new Point(tooltipRect.X + 4, tooltipRect.Y + 2));
+            }
+            
+            // Draw ghost avatar during drag
+            if (_isDragging && _draggedNode != null)
+            {
+                drawingContext.PushOpacity(0.6);
+                var avatarRadius = 10.0;
+                var authorColor = authorColors[_draggedNode.Commit.ColorIndex % authorColors.Count];
+                var authorBrush = new SolidColorBrush(authorColor);
+                
+                drawingContext.DrawEllipse(authorBrush, new Pen(Brushes.White, 1.5), _dragPosition, avatarRadius, avatarRadius);
+
+                if (!string.IsNullOrEmpty(_draggedNode.Commit.AuthorInitials))
+                {
+                    var initialsText = new FormattedText(
+                        _draggedNode.Commit.AuthorInitials,
+                        System.Globalization.CultureInfo.CurrentCulture,
+                        FlowDirection.LeftToRight,
+                        new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
+                        9,
+                        Brushes.White,
+                        VisualTreeHelper.GetDpi(this).PixelsPerDip);
+                    
+                    var textPos = new Point(
+                        _dragPosition.X - initialsText.Width / 2,
+                        _dragPosition.Y - initialsText.Height / 2);
+                    
+                    drawingContext.DrawText(initialsText, textPos);
+                }
+
+                if (!string.IsNullOrEmpty(_draggedNode.Commit.GravatarUrl) && _imageBrushCache.TryGetValue(_draggedNode.Commit.GravatarUrl, out var ghostBrush))
+                {
+                    if (ghostBrush.ImageSource is System.Windows.Media.Imaging.BitmapImage { IsDownloading: false })
+                    {
+                        drawingContext.DrawEllipse(ghostBrush, new Pen(Brushes.White, 1.5), _dragPosition, avatarRadius, avatarRadius);
+                    }
+                }
+                drawingContext.Pop();
             }
             
             drawingContext.Pop();

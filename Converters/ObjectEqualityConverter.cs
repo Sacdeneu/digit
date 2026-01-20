@@ -8,7 +8,7 @@ namespace Digit.Converters;
 /// Converter that compares two objects for equality.
 /// Returns true if both objects are equal, false otherwise.
 /// </summary>
-public class ObjectEqualityConverter : IMultiValueConverter
+public class ObjectEqualityConverter : IMultiValueConverter, IValueConverter
 {
     /// <summary>
     /// Converts two objects by comparing them for equality.
@@ -30,6 +30,22 @@ public class ObjectEqualityConverter : IMultiValueConverter
     /// Not implemented - this converter is one-way only.
     /// </summary>
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+
+    /// <summary>
+    /// Compares the bound value with the converter parameter.
+    /// </summary>
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        return Equals(value, parameter);
+    }
+
+    /// <summary>
+    /// Not implemented.
+    /// </summary>
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
     {
         throw new NotImplementedException();
     }

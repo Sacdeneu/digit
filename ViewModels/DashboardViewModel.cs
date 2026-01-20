@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Digit.Services;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Data;
 
 namespace Digit.ViewModels;
@@ -97,6 +98,18 @@ public partial class DashboardViewModel : ObservableObject
             {
                 _projectService.AddGroup(dialog.GroupName);
             }
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveProject(ProjectItem project)
+    {
+        if (project == null || project.IsAddButton) return;
+        
+        var result = MessageBox.Show($"Are you sure you want to remove '{project.Name}' from your list?", "Remove Project", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (result == MessageBoxResult.Yes)
+        {
+            _projectService.RemoveProject(project);
         }
     }
 }

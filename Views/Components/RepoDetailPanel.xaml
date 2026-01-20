@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              xmlns:vm="clr-namespace:Digit.ViewModels"
+             xmlns:services="clr-namespace:Digit.Services"
              mc:Ignorable="d" 
              d:DesignHeight="800" d:DesignWidth="300">
     
@@ -42,7 +43,30 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <CheckBox IsChecked="{Binding IsStaged}" Command="{Binding DataContext.StageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <TextBlock Grid.Column="1" Text="{Binding Path}" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Grid.Column="2" Text="M" Foreground="#E2C08D" FontWeight="Bold" Margin="5,0,0,0"/>
+                                    <iconPacks:PackIconMaterial Grid.Column="2" Width="10" Height="10" VerticalAlignment="Center" Margin="5,0,0,0">
+                                        <iconPacks:PackIconMaterial.Style>
+                                            <Style TargetType="iconPacks:PackIconMaterial">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Added}">
+                                                        <Setter Property="Kind" Value="PlusThick"/>
+                                                        <Setter Property="Foreground" Value="#A8CC8C"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Deleted}">
+                                                        <Setter Property="Kind" Value="MinusThick"/>
+                                                        <Setter Property="Foreground" Value="#E06C75"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Renamed}">
+                                                        <Setter Property="Kind" Value="ShuffleVariant"/>
+                                                        <Setter Property="Foreground" Value="#C678DD"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Modified}">
+                                                        <Setter Property="Kind" Value="PencilOutline"/>
+                                                        <Setter Property="Foreground" Value="#E2C08D"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </iconPacks:PackIconMaterial.Style>
+                                    </iconPacks:PackIconMaterial>
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -64,7 +88,30 @@
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                     <CheckBox IsChecked="True" Command="{Binding DataContext.UnstageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <TextBlock Grid.Column="1" Text="{Binding Path}" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Grid.Column="2" Text="M" Foreground="#E2C08D" FontWeight="Bold" Margin="5,0,0,0"/>
+                                    <iconPacks:PackIconMaterial Grid.Column="2" Width="10" Height="10" VerticalAlignment="Center" Margin="5,0,0,0">
+                                        <iconPacks:PackIconMaterial.Style>
+                                            <Style TargetType="iconPacks:PackIconMaterial">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Added}">
+                                                        <Setter Property="Kind" Value="PlusThick"/>
+                                                        <Setter Property="Foreground" Value="#A8CC8C"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Deleted}">
+                                                        <Setter Property="Kind" Value="MinusThick"/>
+                                                        <Setter Property="Foreground" Value="#E06C75"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Renamed}">
+                                                        <Setter Property="Kind" Value="ShuffleVariant"/>
+                                                        <Setter Property="Foreground" Value="#C678DD"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Modified}">
+                                                        <Setter Property="Kind" Value="PencilOutline"/>
+                                                        <Setter Property="Foreground" Value="#E2C08D"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </iconPacks:PackIconMaterial.Style>
+                                    </iconPacks:PackIconMaterial>
                                 </Grid>
                             </Border>
                         </DataTemplate>
@@ -122,7 +169,30 @@
                                  <Border.InputBindings><MouseBinding Gesture="LeftClick" Command="{Binding DataContext.SelectedFileChangedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/></Border.InputBindings>
                                  <Grid>
                                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                     <TextBlock Text="{Binding Status}" Foreground="{DynamicResource SecondaryBrush}" Margin="0,0,10,0" FontFamily="Consolas" FontWeight="Bold"/>
+                                     <iconPacks:PackIconMaterial Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,10,0">
+                                         <iconPacks:PackIconMaterial.Style>
+                                             <Style TargetType="iconPacks:PackIconMaterial">
+                                                 <Style.Triggers>
+                                                     <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Added}">
+                                                         <Setter Property="Kind" Value="PlusThick"/>
+                                                         <Setter Property="Foreground" Value="#A8CC8C"/>
+                                                     </DataTrigger>
+                                                     <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Deleted}">
+                                                         <Setter Property="Kind" Value="MinusThick"/>
+                                                         <Setter Property="Foreground" Value="#E06C75"/>
+                                                     </DataTrigger>
+                                                     <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Renamed}">
+                                                         <Setter Property="Kind" Value="ShuffleVariant"/>
+                                                         <Setter Property="Foreground" Value="#C678DD"/>
+                                                     </DataTrigger>
+                                                     <DataTrigger Binding="{Binding Status}" Value="{x:Static services:FileStatus.Modified}">
+                                                         <Setter Property="Kind" Value="PencilOutline"/>
+                                                         <Setter Property="Foreground" Value="#E2C08D"/>
+                                                     </DataTrigger>
+                                                 </Style.Triggers>
+                                             </Style>
+                                         </iconPacks:PackIconMaterial.Style>
+                                     </iconPacks:PackIconMaterial>
                                      <TextBlock Grid.Column="1" Text="{Binding Path}" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
                                  </Grid>
                              </Border>

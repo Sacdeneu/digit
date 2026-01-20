@@ -5,6 +5,8 @@ using Digit.Controls;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using MahApps.Metro.IconPacks;
 
 namespace Digit.ViewModels;
@@ -168,6 +170,9 @@ public partial class RepoDetailViewModel : ObservableObject
     [ObservableProperty]
     private CommitItem? _selectedCommit;
 
+    [ObservableProperty]
+    private CommitItem? _hoveredCommit;
+
 
     [ObservableProperty]
     private bool _isWipSelected = false;
@@ -180,6 +185,18 @@ public partial class RepoDetailViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isCommitDetailOpen = false; 
+
+    [ObservableProperty]
+    private string? _highlightedBranchName;
+
+    [ObservableProperty]
+    private GitRef? _draggingRef;
+
+    [ObservableProperty]
+    private Point _dragPosition;
+
+    [ObservableProperty]
+    private CommitItem? _draggingSourceCommit;
 
 
     public ObservableCollection<FileStatusItem> CommitFiles { get; } = new();
@@ -507,7 +524,7 @@ public partial class RepoDetailViewModel : ObservableObject
             var files = _gitService.GetCommitFiles(_repoPath, value.Sha);
             foreach (var f in files)
             {
-                CommitFiles.Add(new FileStatusItem(f, FileStatus.Modified, false));
+                CommitFiles.Add(f);
             }
             _previousSelectedCommit = value;
         }
@@ -667,22 +684,54 @@ public partial class RepoDetailViewModel : ObservableObject
     public void OnBranchDragDrop(Controls.BranchDragDropEventArgs e)
     {
         // Show context menu for merge/rebase options
-        var sourceBranch = e.SourceCommit.Refs.FirstOrDefault(r => r.Type == RefType.Branch);
-        var targetBranch = e.TargetCommit.Refs.FirstOrDefault(r => r.Type == RefType.Branch);
+        // Filter to branches (local or remote)
+        var sourceBranches = e.SourceCommit.Refs.Where(r => r.Type == RefType.Branch || r.Type == RefType.RemoteBranch).ToList();
+        var targetBranches = e.TargetCommit.Refs.Where(r => r.Type == RefType.Branch || r.Type == RefType.RemoteBranch).ToList();
         
-        if (sourceBranch != null && targetBranch != null)
+        if (sourceBranches.Any() && targetBranches.Any())
         {
-            var menu = new System.Windows.Controls.ContextMenu();
+            var menu = new ContextMenu { Placement = PlacementMode.MousePoint, PlacementTarget = Application.Current.MainWindow };
             
-            var mergeItem = new System.Windows.Controls.MenuItem { Header = $"Merge {sourceBranch.Name} into {targetBranch.Name}" };
-            mergeItem.Click += (s, args) => MergeBranch(sourceBranch.Name, targetBranch.Name);
-            menu.Items.Add(mergeItem);
+            foreach (var source in sourceBranches)
+            {
+                foreach (var target in targetBranches)
+                {
+                    // If same branch, skip
+                    if (source.Name == target.Name) continue;
+
+                    var mergeItem = new MenuItem 
+                    { 
+                        Header = $"Merge {source.Name} into {target.Name}",
+                        Icon = new PackIconMaterial { Kind = PackIconMaterialKind.SourceMerge, Width = 14, Height = 14 }
+                    };
+                    mergeItem.Click += (s, args) => MergeBranch(source.Name, target.Name);
+                    menu.Items.Add(mergeItem);
+                    
+                    var rebaseItem = new MenuItem 
+                    { 
+                        Header = $"Rebase {source.Name} onto {target.Name}",
+                        Icon = new PackIconMaterial { Kind = PackIconMaterialKind.SourcePull, Width = 14, Height = 14 }
+                    };
+                    rebaseItem.Click += (s, args) => RebaseBranch(source.Name, target.Name);
+                    menu.Items.Add(rebaseItem);
+
+                    if (sourceBranches.Count > 1 || targetBranches.Count > 1)
+                    {
+                        menu.Items.Add(new Separator());
+                    }
+                }
+            }
             
-            var rebaseItem = new System.Windows.Controls.MenuItem { Header = $"Rebase {sourceBranch.Name} onto {targetBranch.Name}" };
-            rebaseItem.Click += (s, args) => RebaseBranch(sourceBranch.Name, targetBranch.Name);
-            menu.Items.Add(rebaseItem);
-            
-            menu.IsOpen = true;
+            // Remove last separator if any
+            if (menu.Items.Count > 0 && menu.Items[^1] is Separator)
+            {
+                menu.Items.RemoveAt(menu.Items.Count - 1);
+            }
+
+            if (menu.Items.Count > 0)
+            {
+                menu.IsOpen = true;
+            }
         }
     }
 

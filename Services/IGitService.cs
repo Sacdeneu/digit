@@ -16,7 +16,7 @@ public interface IGitService
     void Unstage(string repoPath, string filePath);
     void Commit(string repoPath, string message, string authorName, string authorEmail);
     IEnumerable<string> GetBranches(string path);
-    IEnumerable<string> GetCommitFiles(string repoPath, string sha);
+    IEnumerable<FileStatusItem> GetCommitFiles(string repoPath, string sha);
     string GetFileDiff(string repoPath, string filePath, string sha);
     bool CanPush(string repoPath);
     void Pull(string repoPath);

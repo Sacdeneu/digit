@@ -18,6 +18,9 @@
         <conv:DoubleToGridLengthConverter x:Key="DoubleToGridLengthConverter"/>
         <conv:ObjectEqualityConverter x:Key="ObjectEqualityConverter"/>
         <conv:BranchColorConverter x:Key="BranchColorConverter"/>
+        <conv:IsCommitOnHighlightedBranchConverter x:Key="IsCommitOnHighlightedBranchConverter"/>
+        <conv:BranchToColorConverter x:Key="BranchToColorConverter"/>
+        <conv:BranchToAlphaColorConverter x:Key="BranchToAlphaColorConverter"/>
         
         <!-- Color brushes for commits (based on author) -->
         <SolidColorBrush x:Key="AuthorColor0" Color="#1E90FF"/> <!-- DodgerBlue -->
@@ -139,7 +142,9 @@
                         <ItemsControl Grid.ColumnSpan="5" ItemsSource="{Binding Commits}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Height="28">
+                                    <Grid Height="28" Tag="{Binding}" 
+                                          MouseEnter="OnCommitRowMouseEnter" 
+                                          MouseLeave="OnCommitRowMouseLeave">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="200" MinWidth="150"/>
                                             <ColumnDefinition Width="1"/>
@@ -147,14 +152,68 @@
                                             <ColumnDefinition Width="5"/>
                                             <ColumnDefinition Width="3*"/>
                                         </Grid.ColumnDefinitions>
+
+                                        <!-- Spanning Background Highlight (Hover/Selection) -->
+                                        <Border Grid.Column="2" Grid.ColumnSpan="3" IsHitTestVisible="False">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="Transparent"/>
+                                                    <Style.Triggers>
+                                                        <!-- Hover Background -->
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Value="True">
+                                                                    <Condition.Binding>
+                                                                        <MultiBinding Converter="{StaticResource ObjectEqualityConverter}">
+                                                                            <Binding Path="DataContext.HoveredCommit" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                            <Binding Path="."/>
+                                                                        </MultiBinding>
+                                                                    </Condition.Binding>
+                                                                </Condition>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Background">
+                                                                <Setter.Value>
+                                                                    <MultiBinding Converter="{StaticResource BranchToAlphaColorConverter}">
+                                                                        <Binding Path="DataContext.HighlightedBranchName" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                        <Binding Path="DataContext.GraphData" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                    </MultiBinding>
+                                                                </Setter.Value>
+                                                            </Setter>
+                                                        </MultiDataTrigger>
+                                                        
+                                                        <!-- Selection Background -->
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Value="True">
+                                                                    <Condition.Binding>
+                                                                        <MultiBinding Converter="{StaticResource ObjectEqualityConverter}">
+                                                                            <Binding Path="DataContext.SelectedCommit" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                            <Binding Path="."/>
+                                                                        </MultiBinding>
+                                                                    </Condition.Binding>
+                                                                </Condition>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Background" Value="#1AFFFFFF"/>
+                                                        </MultiDataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                        </Border>
                                         
                                         <!-- Column 0: Branch/Tag Badges -->
-                                        <Grid Grid.Column="0" Margin="5,0">
-                                            <ItemsControl ItemsSource="{Binding Refs}" VerticalAlignment="Center">
+                                        <StackPanel Grid.Column="0" Margin="5,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <!-- Existing Badges -->
+                                            <ItemsControl ItemsSource="{Binding Refs}">
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Border Margin="0,0,4,0" CornerRadius="3" Padding="6,2">
+                                                        <Border x:Name="BadgeBorder" Margin="0,0,4,0" CornerRadius="3" Padding="6,2"
+                                                                 MouseEnter="OnBadgeMouseEnter"
+                                                                 MouseLeave="OnBadgeMouseLeave"
+                                                                 PreviewMouseLeftButtonDown="OnBadgePreviewMouseLeftButtonDown"
+                                                                PreviewMouseMove="OnBadgePreviewMouseMove"
+                                                                Tag="{Binding}"
+                                                                Cursor="Hand">
                                                             <Border.Style>
                                                                 <Style TargetType="Border">
                                                                     <Setter Property="Background" Value="#1A107C10"/>
@@ -169,10 +228,28 @@
                                                                             <Setter Property="Background" Value="#1A888888"/>
                                                                             <Setter Property="BorderBrush" Value="#888888"/>
                                                                         </DataTrigger>
+                                                                        <MultiDataTrigger>
+                                                                            <MultiDataTrigger.Conditions>
+                                                                                <Condition Value="True">
+                                                                                    <Condition.Binding>
+                                                                                        <MultiBinding Converter="{StaticResource ObjectEqualityConverter}">
+                                                                                            <Binding Path="Name"/>
+                                                                                            <Binding Path="DataContext.HighlightedBranchName" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                                        </MultiBinding>
+                                                                                    </Condition.Binding>
+                                                                                </Condition>
+                                                                            </MultiDataTrigger.Conditions>
+                                                                            <Setter Property="BorderThickness" Value="2"/>
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentBrush}"/>
+                                                                            <Setter Property="Background" Value="#44FFFFFF"/>
+                                                                        </MultiDataTrigger>
+                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                            <Setter Property="Background" Value="#33FFFFFF"/>
+                                                                        </Trigger>
                                                                     </Style.Triggers>
                                                                 </Style>
                                                             </Border.Style>
-                                                            <StackPanel Orientation="Horizontal">
+                                                            <StackPanel Orientation="Horizontal" IsHitTestVisible="False">
                                                                 <iconPacks:PackIconMaterial Width="11" Height="11" VerticalAlignment="Center" Margin="0,0,4,0">
                                                                     <iconPacks:PackIconMaterial.Style>
                                                                         <Style TargetType="iconPacks:PackIconMaterial">
@@ -211,7 +288,37 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                        </Grid>
+
+                                            <!-- Phantom Badge (Ghost) for Highlight/Hover -->
+                                            <Border CornerRadius="3" Padding="6,2" Margin="0,0,4,0" Opacity="0.5">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Value="True">
+                                                                <DataTrigger.Binding>
+                                                                    <MultiBinding Converter="{StaticResource IsCommitOnHighlightedBranchConverter}">
+                                                                        <Binding Path="."/>
+                                                                        <Binding Path="DataContext.GraphData" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                        <Binding Path="DataContext.HighlightedBranchName" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                        <Binding Path="DataContext.HoveredCommit" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                    </MultiBinding>
+                                                                </DataTrigger.Binding>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Border.Background>
+                                                    <MultiBinding Converter="{StaticResource BranchToColorConverter}">
+                                                        <Binding Path="DataContext.HighlightedBranchName" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                        <Binding Path="DataContext.GraphData" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                    </MultiBinding>
+                                                </Border.Background>
+                                                <TextBlock Text="{Binding DataContext.HighlightedBranchName, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           Foreground="White" FontSize="10" FontWeight="SemiBold"/>
+                                            </Border>
+                                        </StackPanel>
                                         
                                         <!-- Column 1: Splitter visual -->
                                         <Rectangle Grid.Column="1" Fill="{DynamicResource BorderLightBrush}"/>
@@ -226,27 +333,49 @@
                                             <Border.Style>
                                                 <Style TargetType="Border">
                                                     <Setter Property="Background" Value="Transparent"/>
+                                                    <Setter Property="BorderThickness" Value="4,0,0,1"/> <!-- trait on left, thin on bottom -->
+                                                    <Setter Property="BorderBrush" Value="Transparent"/>
                                                     <Style.Triggers>
-                                                        <!-- Selection Trigger (same as before) -->
+                                                        <!-- Hover Style (The Trait) -->
                                                         <MultiDataTrigger>
                                                             <MultiDataTrigger.Conditions>
-                                                                <Condition>
+                                                                <Condition Value="True">
                                                                     <Condition.Binding>
                                                                         <MultiBinding Converter="{StaticResource ObjectEqualityConverter}">
-                                                                            <Binding Path="DataContext.SelectedCommit" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                            <Binding Path="DataContext.HoveredCommit" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
                                                                             <Binding Path="."/>
                                                                         </MultiBinding>
                                                                     </Condition.Binding>
-                                                                    <Condition.Value>True</Condition.Value>
                                                                 </Condition>
                                                             </MultiDataTrigger.Conditions>
-                                                            <Setter Property="Background" Value="#33FFFFFF"/> <!-- Simplified selection color for brevity -->
-                                                            <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentBrush}"/>
-                                                            <Setter Property="BorderThickness" Value="2,0,0,0"/>
+                                                            <Setter Property="BorderBrush">
+                                                                <Setter.Value>
+                                                                    <MultiBinding Converter="{StaticResource BranchToColorConverter}">
+                                                                        <Binding Path="DataContext.HighlightedBranchName" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                        <Binding Path="DataContext.GraphData" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                    </MultiBinding>
+                                                                </Setter.Value>
+                                                            </Setter>
                                                         </MultiDataTrigger>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter Property="Background" Value="#11FFFFFF"/>
-                                                        </Trigger>
+                                                         <Trigger Property="IsMouseOver" Value="True">
+                                                             <Setter Property="Background" Value="#0DFFFFFF"/>
+                                                         </Trigger>
+ 
+                                                         <!-- Selection Style -->
+                                                         <MultiDataTrigger>
+                                                             <MultiDataTrigger.Conditions>
+                                                                 <Condition Value="True">
+                                                                     <Condition.Binding>
+                                                                         <MultiBinding Converter="{StaticResource ObjectEqualityConverter}">
+                                                                             <Binding Path="DataContext.SelectedCommit" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
+                                                                             <Binding Path="."/>
+                                                                         </MultiBinding>
+                                                                     </Condition.Binding>
+                                                                 </Condition>
+                                                             </MultiDataTrigger.Conditions>
+                                                             <Setter Property="Background" Value="#1AFFFFFF"/>
+                                                             <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentBrush}"/>
+                                                         </MultiDataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </Border.Style>
@@ -318,6 +447,8 @@
                         <!-- Graph Control overlay on column 2 -->
                         <localControls:GitGraphControl Grid.Column="2" 
                                                        GraphData="{Binding GraphData}" 
+                                                       HighlightedBranchName="{Binding HighlightedBranchName}"
+                                                       HoveredCommit="{Binding HoveredCommit}"
                                                        BranchDragDrop="OnBranchDragDrop"
                                                        BranchDoubleClick="OnBranchDoubleClick"
                                                        Panel.ZIndex="100"
@@ -397,5 +528,59 @@
                  </ItemsControl>
             </ScrollViewer>
         </Grid>
+
+        <!-- Ghost Branch for dragging -->
+        <Canvas x:Name="DragGhostCanvas" Grid.Row="1" IsHitTestVisible="False" Panel.ZIndex="1000">
+            <Border x:Name="DragGhost" CornerRadius="3" Padding="6,2" Opacity="0.7">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Setter Property="Background" Value="#1A107C10"/>
+                        <Setter Property="BorderBrush" Value="#107C10"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding DraggingRef, Converter={StaticResource ObjectEqualityConverter}, ConverterParameter={x:Null}}" Value="False">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding DraggingRef.Type}" Value="RemoteBranch">
+                                <Setter Property="Background" Value="#1A005A9E"/>
+                                <Setter Property="BorderBrush" Value="#005A9E"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Border.RenderTransform>
+                    <TranslateTransform X="{Binding DragPosition.X}" Y="{Binding DragPosition.Y}"/>
+                </Border.RenderTransform>
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconMaterial Kind="SourceBranch" Foreground="#107C10" Width="11" Height="11" VerticalAlignment="Center" Margin="0,0,4,0">
+                         <iconPacks:PackIconMaterial.Style>
+                            <Style TargetType="iconPacks:PackIconMaterial">
+                                <Setter Property="Kind" Value="SourceBranch"/>
+                                <Setter Property="Foreground" Value="#107C10"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DraggingRef.Type}" Value="RemoteBranch">
+                                        <Setter Property="Kind" Value="CloudOutline"/>
+                                        <Setter Property="Foreground" Value="#005A9E"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                         </iconPacks:PackIconMaterial.Style>
+                    </iconPacks:PackIconMaterial>
+                    <TextBlock Text="{Binding DraggingRef.Name}" Foreground="#107C10" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="#107C10"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding DraggingRef.Type}" Value="RemoteBranch">
+                                        <Setter Property="Foreground" Value="#005A9E"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </Canvas>
     </Grid>
 </UserControl>

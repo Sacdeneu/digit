@@ -11,6 +11,7 @@
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <conv:InverseBoolToVisConverter x:Key="InverseBoolToVis"/>
         
         <!-- Premium UI Colors & Brushes -->
         <Color x:Key="CardHoverColor">#2A2A2E</Color>
@@ -43,7 +44,19 @@
             
             <Border HorizontalAlignment="Right" Width="250" Height="40" CornerRadius="20" Background="{DynamicResource ControlLightBrush}" BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="1">
                 <Grid>
-                    <TextBlock Text="Search projects..." Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Margin="15,0"/>
+                    <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Background="Transparent" BorderThickness="0" VerticalContentAlignment="Center" Margin="15,0,40,0" Foreground="{DynamicResource TextBrush}"/>
+                    <TextBlock IsHitTestVisible="False" Text="Search projects..." Foreground="{DynamicResource TextBrush}" Opacity="0.5" VerticalAlignment="Center" Margin="18,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SearchText}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <iconPacks:PackIconMaterial Kind="Magnify" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,15,0"/>
                 </Grid>
             </Border>
@@ -126,7 +139,7 @@
                                         <!-- Glow on Hover -->
                                         <Border x:Name="HoverGlow" CornerRadius="16" Opacity="0" BorderBrush="{DynamicResource SystemAccentBrush}" BorderThickness="1.5" Effect="{StaticResource AccentShadow}"/>
 
-                                        <Grid x:Name="ProjectContent" Visibility="{Binding IsAddButton, Converter={StaticResource BooleanToVisibilityConverter}, ConverterParameter=Inverse}">
+                                        <Grid x:Name="ProjectContent" Visibility="{Binding IsAddButton, Converter={StaticResource InverseBoolToVis}}">
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
                                                 <RowDefinition Height="*"/>
@@ -134,25 +147,33 @@
                                             </Grid.RowDefinitions>
                                             
                                             <!-- Top Row: Logo & Remote Type -->
-                                            <Grid Margin="0,0,0,10">
-                                                <iconPacks:PackIconMaterial x:Name="LogoIcon" Kind="Git" Width="20" Height="20" VerticalAlignment="Center">
-                                                    <iconPacks:PackIconMaterial.Style>
-                                                        <Style TargetType="iconPacks:PackIconMaterial">
-                                                            <Setter Property="Foreground" Value="{DynamicResource SystemAccentBrush}"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding LogoKind}" Value="Gitlab"><Setter Property="Foreground" Value="#FC6D26"/><Setter Property="Kind" Value="Gitlab"/></DataTrigger>
-                                                                <DataTrigger Binding="{Binding LogoKind}" Value="Github"><Setter Property="Foreground" Value="White"/><Setter Property="Kind" Value="Github"/></DataTrigger>
-                                                                <DataTrigger Binding="{Binding LogoKind}" Value="Bitbucket"><Setter Property="Foreground" Value="#0052CC"/><Setter Property="Kind" Value="Bitbucket"/></DataTrigger>
-                                                                <DataTrigger Binding="{Binding LogoKind}" Value="MicrosoftAzureDevops"><Setter Property="Foreground" Value="#0078D7"/><Setter Property="Kind" Value="MicrosoftAzureDevops"/></DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </iconPacks:PackIconMaterial.Style>
-                                                </iconPacks:PackIconMaterial>
-                                                
-                                                <Border HorizontalAlignment="Right" Padding="8,2" CornerRadius="4" Background="#33FFFFFF" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding RemoteUrl, TargetNullValue='local'}" FontSize="9" Foreground="#AAA" MaxWidth="120" TextTrimming="CharacterEllipsis"/>
-                                                </Border>
-                                            </Grid>
+                                             <Grid Margin="0,0,0,10">
+                                                 <iconPacks:PackIconMaterial x:Name="LogoIcon" Kind="Git" Width="20" Height="20" VerticalAlignment="Center">
+                                                     <iconPacks:PackIconMaterial.Style>
+                                                         <Style TargetType="iconPacks:PackIconMaterial">
+                                                             <Setter Property="Foreground" Value="{DynamicResource SystemAccentBrush}"/>
+                                                             <Style.Triggers>
+                                                                 <DataTrigger Binding="{Binding LogoKind}" Value="Gitlab"><Setter Property="Foreground" Value="#FC6D26"/><Setter Property="Kind" Value="Gitlab"/></DataTrigger>
+                                                                 <DataTrigger Binding="{Binding LogoKind}" Value="Github"><Setter Property="Foreground" Value="White"/><Setter Property="Kind" Value="Github"/></DataTrigger>
+                                                                 <DataTrigger Binding="{Binding LogoKind}" Value="Bitbucket"><Setter Property="Foreground" Value="#0052CC"/><Setter Property="Kind" Value="Bitbucket"/></DataTrigger>
+                                                                 <DataTrigger Binding="{Binding LogoKind}" Value="MicrosoftAzureDevops"><Setter Property="Foreground" Value="#0078D7"/><Setter Property="Kind" Value="MicrosoftAzureDevops"/></DataTrigger>
+                                                             </Style.Triggers>
+                                                         </Style>
+                                                     </iconPacks:PackIconMaterial.Style>
+                                                 </iconPacks:PackIconMaterial>
+                                                 
+                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                     <Border Padding="8,2" CornerRadius="4" Background="#33FFFFFF" Margin="0,0,8,0">
+                                                         <TextBlock Text="{Binding RemoteUrl, TargetNullValue='local'}" FontSize="9" Foreground="#AAA" MaxWidth="100" TextTrimming="CharacterEllipsis"/>
+                                                     </Border>
+                                                     <Button Command="{Binding DataContext.RemoveProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                             CommandParameter="{Binding}"
+                                                             Background="Transparent" BorderThickness="0" Width="20" Height="20" Padding="0"
+                                                             ToolTip="Remove project from list">
+                                                         <iconPacks:PackIconMaterial Kind="TrashCanOutline" Width="14" Height="14" Foreground="#AA3333"/>
+                                                     </Button>
+                                                 </StackPanel>
+                                             </Grid>
 
                                             <!-- Middle Row: Name & Branch -->
                                             <StackPanel Grid.Row="1" VerticalAlignment="Center">
@@ -199,7 +220,7 @@
                                         </Grid>
 
                                         <!-- Add Button Content -->
-                                        <Grid x:Name="AddContent" Visibility="Collapsed">
+                                        <Grid x:Name="AddContent" Visibility="{Binding IsAddButton, Converter={StaticResource BooleanToVisibilityConverter}}">
                                             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                                                 <Border Width="48" Height="48" CornerRadius="24" Background="#1AFFFFFF" Margin="0,0,0,10">
                                                     <iconPacks:PackIconMaterial Kind="Plus" Width="24" Height="24" Foreground="{DynamicResource SystemAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -219,7 +240,6 @@
                                         </Trigger.ExitActions>
                                     </Trigger>
                                     <DataTrigger Binding="{Binding IsAddButton}" Value="True">
-                                        <Setter TargetName="ProjectContent" Property="Visibility" Value="Collapsed"/><Setter TargetName="AddContent" Property="Visibility" Value="Visible"/>
                                         <Setter TargetName="CardBorder" Property="Background" Value="Transparent"/><Setter TargetName="CardBorder" Property="BorderBrush" Value="#444"/><Setter TargetName="CardBorder" Property="BorderThickness" Value="2" />
                                     </DataTrigger>
                                 </ControlTemplate.Triggers>

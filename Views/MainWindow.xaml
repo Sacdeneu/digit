@@ -61,7 +61,35 @@
                                                 <Style TargetType="Border"><Setter Property="CornerRadius" Value="8"/></Style>
                                             </Button.Resources>
                                             <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource ControlLightBrush}">
-                                                 <TextBlock Text="{Binding Initials}" Foreground="{DynamicResource SystemAccentBrush}" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="10"/>
+                                                <Grid>
+                                                    <iconPacks:PackIconMaterial Kind="Git" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <iconPacks:PackIconMaterial.Style>
+                                                            <Style TargetType="iconPacks:PackIconMaterial">
+                                                                <Setter Property="Foreground" Value="{DynamicResource SystemAccentBrush}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="SourceBranch">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="Gitlab"><Setter Property="Foreground" Value="#FC6D26"/><Setter Property="Kind" Value="Gitlab"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="Github"><Setter Property="Foreground" Value="White"/><Setter Property="Kind" Value="Github"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="Bitbucket"><Setter Property="Foreground" Value="#0052CC"/><Setter Property="Kind" Value="Bitbucket"/></DataTrigger>
+                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="MicrosoftAzureDevops"><Setter Property="Foreground" Value="#0078D7"/><Setter Property="Kind" Value="MicrosoftAzureDevops"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </iconPacks:PackIconMaterial.Style>
+                                                    </iconPacks:PackIconMaterial>
+                                                    <TextBlock Text="{Binding Initials}" Visibility="Collapsed" Foreground="{DynamicResource SystemAccentBrush}" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="10">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="SourceBranch">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
                                             </Border>
                                         </Button>
                                         

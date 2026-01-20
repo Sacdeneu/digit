@@ -20,6 +20,7 @@ public class ProjectItem
     public string Path { get; set; }
     public string Group { get; set; }
     public string? RemoteUrl { get; set; }
+    public string? CurrentBranch { get; set; }
 
     public string LogoKind 
     {

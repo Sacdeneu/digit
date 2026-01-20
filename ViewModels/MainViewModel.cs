@@ -16,8 +16,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private object _currentView;
     
-    private ObservableCollection<ProjectItem> _activeProjects = new();
-    public ObservableCollection<ProjectItem> ActiveProjects => _activeProjects;
+    public ObservableCollection<ProjectItem> ActiveProjects => _projectService.ActiveProjects;
     
     private readonly ISettingsService _settingsService;
 
@@ -75,19 +74,14 @@ public partial class MainViewModel : ObservableObject
     {
         if (project == null) return;
 
-        if (_activeProjects.Contains(project))
+        if (ActiveProjects.Contains(project))
         {
-            _activeProjects.Remove(project);
+            _projectService.CloseProject(project); // Use service to close
             
-            // If we closed the currently viewed project (or if it was the only one), go to dashboard
-            // Simply consistency check: if we are viewing a RepoDetailViewModel and its path matches the closed project
+            // If we closed the currently viewed project, go back home
             if (_navigationService.CurrentViewModel is RepoDetailViewModel repoVm && repoVm.RepoPath == project.Path) 
             {
-                 // Ideally RepoDetailViewModel exposes Path publicly. Let's assume we check against Settings or just safer to go Dashboard if list empty or closed active.
-                 // For now, if we close a project, let's just go to Dashboard to be safe, or stay if it wasn't the active one.
-                 // Actually the user probably wants to close it and stay where they are unless they closed the current one.
-                 // Simplified: If closed, go Dashboard.
-                 _navigationService.NavigateTo<DashboardViewModel>();
+                _navigationService.NavigateTo<DashboardViewModel>();
             }
         }
     }

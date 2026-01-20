@@ -41,6 +41,12 @@ public class ProjectService : IProjectService
                 bool needSave = false;
                 foreach (var item in items) 
                 {
+                    // Update current branch
+                    if (!item.IsAddButton && !string.IsNullOrEmpty(item.Path))
+                    {
+                        item.CurrentBranch = _gitService.GetCurrentBranch(item.Path);
+                    }
+
                     // Ensure Initials is computed if empty
                     if (string.IsNullOrEmpty(item.Initials) && !string.IsNullOrEmpty(item.Name))
                     {
@@ -82,12 +88,16 @@ public class ProjectService : IProjectService
         {
              // Add BEFORE the button in the same group
             var index = Projects.IndexOf(addButton);
-            Projects.Insert(index, new ProjectItem(name, path, group, null, false, remoteUrl));
+            var project = new ProjectItem(name, path, group, null, false, remoteUrl);
+            project.CurrentBranch = _gitService.GetCurrentBranch(path);
+            Projects.Insert(index, project);
         }
         else
         {
              // Group doesn't exist or button missing, create both
-             Projects.Add(new ProjectItem(name, path, group, null, false, remoteUrl));
+             var project = new ProjectItem(name, path, group, null, false, remoteUrl);
+             project.CurrentBranch = _gitService.GetCurrentBranch(path);
+             Projects.Add(project);
              Projects.Add(ProjectItem.CreateAddButton(group));
         }
         SaveProjects();

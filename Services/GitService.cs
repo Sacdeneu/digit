@@ -123,23 +123,28 @@ public class GitService : IGitService
         return authorName.Length >= 2 ? authorName.Substring(0, 2).ToUpper() : authorName.ToUpper();
     }
     
-    public IEnumerable<string> GetCommitFiles(string repoPath, string sha)
+    public IEnumerable<FileStatusItem> GetCommitFiles(string repoPath, string sha)
     {
-        if (!IsValidGitRepo(repoPath)) return Enumerable.Empty<string>();
+        if (!IsValidGitRepo(repoPath)) return Enumerable.Empty<FileStatusItem>();
         using var repo = new Repository(repoPath);
         var commit = repo.Lookup<Commit>(sha);
-        if (commit == null) return Enumerable.Empty<string>();
+        if (commit == null) return Enumerable.Empty<FileStatusItem>();
 
-        var changes = new List<string>();
+        var items = new List<FileStatusItem>();
         // Compare against parent (or empty tree if initial)
         var parent = commit.Parents.FirstOrDefault();
         var changesDiff = repo.Diff.Compare<TreeChanges>(parent?.Tree, commit.Tree);
         
         foreach (var change in changesDiff)
         {
-            changes.Add(change.Path);
+            Digit.Services.FileStatus status = Digit.Services.FileStatus.Modified;
+            if (change.Status == ChangeKind.Added) status = Digit.Services.FileStatus.Added;
+            else if (change.Status == ChangeKind.Deleted) status = Digit.Services.FileStatus.Deleted;
+            else if (change.Status == ChangeKind.Renamed) status = Digit.Services.FileStatus.Renamed;
+
+            items.Add(new FileStatusItem(change.Path, status, false));
         }
-        return changes;
+        return items;
     }
     
     public bool CanPush(string repoPath)
@@ -175,6 +180,10 @@ public class GitService : IGitService
             else if (item.State.HasFlag(LibGit2Sharp.FileStatus.DeletedFromWorkdir) || item.State.HasFlag(LibGit2Sharp.FileStatus.DeletedFromIndex))
             {
                 fs = Digit.Services.FileStatus.Deleted;
+            }
+            else if (item.State.HasFlag(LibGit2Sharp.FileStatus.RenamedInWorkdir) || item.State.HasFlag(LibGit2Sharp.FileStatus.RenamedInIndex))
+            {
+                fs = Digit.Services.FileStatus.Renamed;
             }
             
             // Staged = InIndex
