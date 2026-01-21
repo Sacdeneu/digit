@@ -21,9 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\beyondwpf\BeyondWPF.Common\BeyondWPF.Common.csproj" />
-    <ProjectReference Include="..\beyondwpf\BeyondWPF.Controls\BeyondWPF.Controls.csproj" />
-    <ProjectReference Include="..\beyondwpf\BeyondWPF.Core\BeyondWPF.Core.csproj" />
+    <PackageReference Include="BeyondWPF" Version="1.0.1" />
   </ItemGroup>
 
 </Project>
