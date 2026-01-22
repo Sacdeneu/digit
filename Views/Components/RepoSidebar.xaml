@@ -166,7 +166,7 @@
             <!-- Viewing Header -->
             <Border Padding="15,15,15,5">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Viewing" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" FontWeight="Bold" Margin="0,0,5,0"/>
+                    <TextBlock Text="Viewing" Foreground="#BBBBBB" FontSize="11" FontWeight="Bold" Margin="0,0,5,0"/>
                     <TextBlock Text="{Binding Commits.Count}" Foreground="{DynamicResource TextBrush}" FontSize="11" FontWeight="Bold"/>
                 </StackPanel>
             </Border>

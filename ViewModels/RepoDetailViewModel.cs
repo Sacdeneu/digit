@@ -82,7 +82,7 @@ public partial class RepoDetailViewModel : ObservableObject
                  try 
                  {
                     _gitService.Checkout(_repoPath, value);
-                    Refresh(); // Refresh everything (commits, diffs)
+                    _ = RefreshAsync(); // Fire and forget
                  } 
                  catch {}
              }
@@ -202,7 +202,7 @@ public partial class RepoDetailViewModel : ObservableObject
     public ObservableCollection<FileStatusItem> CommitFiles { get; } = new();
 
     [RelayCommand]
-    private void CreateTag()
+    private async Task CreateTag()
     {
         var targetSha = SelectedCommit?.Sha != "WIP" ? SelectedCommit?.Sha : null;
         var dialog = new Views.NewTagDialog(); 
@@ -212,36 +212,42 @@ public partial class RepoDetailViewModel : ObservableObject
             try 
             {
                _gitService.CreateTag(_repoPath, dialog.TagName, targetSha);
-               Refresh();
+               await RefreshAsync();
             } 
             catch (Exception ex) { MessageBox.Show("Error: " + ex.Message); }
         }
     }
     
     [RelayCommand]
-    private void StageAll()
+    private async Task StageAll()
     {
         try 
         {
-            foreach (var item in UnstagedChanges.ToList())
+            await Task.Run(() => 
             {
-                _gitService.Stage(_repoPath, item.Path);
-            }
-            Refresh();
+                foreach (var item in UnstagedChanges.ToList())
+                {
+                    _gitService.Stage(_repoPath, item.Path);
+                }
+            });
+            await RefreshAsync();
         }
         catch (Exception ex) { MessageBox.Show(ex.Message); }
     }
 
     [RelayCommand]
-    private void UnstageAll()
+    private async Task UnstageAll()
     {
         try 
         {
-            foreach (var item in StagedChanges.ToList())
+            await Task.Run(() => 
             {
-                _gitService.Unstage(_repoPath, item.Path);
-            }
-            Refresh();
+                foreach (var item in StagedChanges.ToList())
+                {
+                    _gitService.Unstage(_repoPath, item.Path);
+                }
+            });
+            await RefreshAsync();
         }
         catch (Exception ex) { MessageBox.Show(ex.Message); }
     }
@@ -259,20 +265,20 @@ public partial class RepoDetailViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void CheckoutRef(string refName)
+    private async Task CheckoutRef(string refName)
     {
         if (string.IsNullOrEmpty(refName)) return;
         try 
         {
-            _gitService.Checkout(_repoPath, refName);
-            Refresh();
+            await Task.Run(() => _gitService.Checkout(_repoPath, refName));
+            await RefreshAsync();
         }
         catch (Exception ex) { MessageBox.Show("Error: " + ex.Message); }
     }
 
     // CommandParameter is CommitItem
     [RelayCommand]
-    private void CheckoutCommit(CommitItem commit)
+    private async Task CheckoutCommit(CommitItem commit)
     {
         if (commit == null) return;
         try 
@@ -281,14 +287,14 @@ public partial class RepoDetailViewModel : ObservableObject
              // Usually checkout SHA.
              // _gitService.Checkout actually takes "BranchName" which calls LibGit2Sharp.Commands.Checkout(..., branchOrSha)
              // So SHA should work!
-             _gitService.Checkout(_repoPath, commit.Sha);
-             Refresh();
+             await Task.Run(() => _gitService.Checkout(_repoPath, commit.Sha));
+             await RefreshAsync();
         }
         catch (Exception ex) { MessageBox.Show("Error: " + ex.Message); }
     }
 
     [RelayCommand]
-    private void CreateBranchAt(CommitItem commit)
+    private async Task CreateBranchAt(CommitItem commit)
     {
          if (commit == null) return;
          var dialog = new Views.NewBranchDialog();
@@ -298,9 +304,10 @@ public partial class RepoDetailViewModel : ObservableObject
              try 
              {
                  _gitService.CreateBranch(_repoPath, dialog.BranchName, commit.Sha);
-                 Refresh();
+                 await RefreshAsync();
                  CurrentBranch = dialog.BranchName;
-                 _gitService.Checkout(_repoPath, dialog.BranchName);
+                 await Task.Run(() => _gitService.Checkout(_repoPath, dialog.BranchName));
+                 await RefreshAsync();
              }
              catch(Exception ex)
              {
@@ -310,7 +317,7 @@ public partial class RepoDetailViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void CreateBranch()
+    private async Task CreateBranch()
     {
          var dialog = new Views.NewBranchDialog();
          dialog.Owner = Application.Current.MainWindow;
@@ -319,9 +326,10 @@ public partial class RepoDetailViewModel : ObservableObject
              try 
              {
                  _gitService.CreateBranch(_repoPath, dialog.BranchName);
-                 Refresh();
+                 await RefreshAsync();
                  CurrentBranch = dialog.BranchName;
-                 _gitService.Checkout(_repoPath, dialog.BranchName);
+                 await Task.Run(() => _gitService.Checkout(_repoPath, dialog.BranchName));
+                 await RefreshAsync();
              }
              catch(Exception ex)
              {
@@ -338,13 +346,16 @@ public partial class RepoDetailViewModel : ObservableObject
         _graphService = graphService; // Initialized IGraphService
     }
 
-    public void Initialize(string repoPath)
+    [ObservableProperty]
+    private bool _isLoading = false;
+
+    public async void Initialize(string repoPath)
     {
         _repoPath = repoPath;
         RepoName = System.IO.Path.GetFileName(repoPath);
         _settingsService.LastProjectPath = repoPath;
         InitializeSidebar();
-        Refresh();
+        await RefreshAsync();
     }
 
     private void InitializeSidebar()
@@ -362,54 +373,95 @@ public partial class RepoDetailViewModel : ObservableObject
     }
     
     [RelayCommand]
-    private void Refresh()
+    private async Task RefreshAsync()
     {
         if (string.IsNullOrEmpty(_repoPath)) return;
 
-        CurrentBranch = _gitService.GetCurrentBranch(_repoPath);
-        
-        // Load Changes
-        var status = _gitService.GetFileStatus(_repoPath);
-        UnstagedChanges.Clear();
-        StagedChanges.Clear();
-        
-        foreach (var item in status)
+        IsLoading = true;
+        try
         {
-            if (item.IsStaged) StagedChanges.Add(item);
-            else UnstagedChanges.Add(item);
+            await Task.Run(() => 
+            {
+                var currentBranch = _gitService.GetCurrentBranch(_repoPath);
+                
+                // Load Changes
+                var status = _gitService.GetFileStatus(_repoPath);
+                var unstaged = new List<FileStatusItem>();
+                var staged = new List<FileStatusItem>();
+                foreach (var item in status)
+                {
+                    if (item.IsStaged) staged.Add(item);
+                    else unstaged.Add(item);
+                }
+                
+                // Load History
+                var commits = _gitService.GetCommits(_repoPath).ToList();
+                
+                // Add WIP Node if changes exist
+                if (unstaged.Any() || staged.Any())
+                {
+                     var wipEntry = new CommitItem(
+                         "// WIP", 
+                         "You", 
+                         "YO",
+                         DateTime.Now.ToString("g"), 
+                         "WIP", 
+                         new List<string> { commits.FirstOrDefault()?.Sha ?? "" }, 
+                         new List<GitRef>(),
+                         0
+                     );
+                     commits.Insert(0, wipEntry);
+                }
+
+                var graphData = _graphService.CalculateGraph(commits);
+                var calculatedWidth = (graphData.MaxLanes * 14) + 24;
+                var finalWidth = Math.Min(calculatedWidth, 200);
+                var allRefs = commits.SelectMany(c => c.Refs).ToList();
+
+                // UI Updates
+                Application.Current.Dispatcher.Invoke(() => 
+                {
+                    CurrentBranch = currentBranch;
+                    
+                    UnstagedChanges.Clear();
+                    foreach(var i in unstaged) UnstagedChanges.Add(i);
+
+                    StagedChanges.Clear();
+                    foreach(var i in staged) StagedChanges.Add(i);
+
+                    Commits.Clear();
+                    foreach (var c in commits) Commits.Add(c);
+                    
+                    GraphData = graphData;
+                    GraphWidth = finalWidth;
+
+                    // Sidebar Logic (Simplified extraction for async/invoke mix)
+                    UpdateSidebar(allRefs, unstaged.Any() || staged.Any());
+
+                    // Set first commit
+                    if (Commits.Any() && SelectedCommit == null)
+                    {
+                        SelectedCommit = Commits.First();
+                    }
+                    
+                    NotifyCanCommitChanged();
+                    PushCommand.NotifyCanExecuteChanged();
+                });
+            });
         }
-        
-        // Load History
-        var commits = _gitService.GetCommits(_repoPath).ToList();
-        
-        // Add WIP Node if changes exist
-        if (UnstagedChanges.Any() || StagedChanges.Any())
+        catch (Exception ex) 
         {
-             var wipEntry = new CommitItem(
-                 "// WIP", 
-                 "You", 
-                 "YO",
-                 DateTime.Now.ToString("g"), 
-                 "WIP", 
-                 new List<string> { commits.FirstOrDefault()?.Sha ?? "" }, 
-                 new List<GitRef>(),
-                 0
-             );
-             commits.Insert(0, wipEntry);
+            // Log error
         }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
 
-        Commits.Clear();
-        foreach (var c in commits) Commits.Add(c);
-        
-        GraphData = _graphService.CalculateGraph(commits);
-        
-        // Dynamic Graph Width (LaneWidth=14, start padding=10, end padding=14)
-        // Limit max width to prevent it from being too wide
-        var calculatedWidth = (GraphData.MaxLanes * 14) + 24;
-        GraphWidth = Math.Min(calculatedWidth, 200); // Max 200px width
-
-        var allRefs = commits.SelectMany(c => c.Refs).ToList();
-
+    // Extracted helper for sidebar updates to run on UI thread
+    private void UpdateSidebar(List<GitRef> allRefs, bool hasChanges)
+    {
         var localItem = SidebarItems.FirstOrDefault(i => i.Title == "LOCAL");
         if (localItem != null)
         {
@@ -420,7 +472,6 @@ public partial class RepoDetailViewModel : ObservableObject
             foreach (var b in locals) Branches.Add(b.Name);
 
             // Add WIP entry to current branch if changes exist
-            var hasChanges = UnstagedChanges.Any() || StagedChanges.Any();
             if (hasChanges && !string.IsNullOrEmpty(CurrentBranch))
             {
                 var currentBranchItem = locals.FirstOrDefault(r => r.Name == CurrentBranch);
@@ -436,9 +487,7 @@ public partial class RepoDetailViewModel : ObservableObject
             localItem.Count = locals.Count;
             foreach (var r in locals)
             {
-                // Skip if already added (current branch with WIP)
                 if (hasChanges && r.Name == CurrentBranch) continue;
-                
                 var item = new SidebarItemViewModel(r.Name, PackIconMaterialKind.SourceBranch, CheckoutRefCommand, r.Name) { Parent = localItem };
                 localItem.Children.Add(item);
             }
@@ -464,7 +513,6 @@ public partial class RepoDetailViewModel : ObservableObject
             var remotes = allRefs.Where(r => r.Type == RefType.RemoteBranch).ToList();
             remotesItem.Count = remotes.Count;
 
-            // Support origin/branch grouping
             foreach (var group in remotes.GroupBy(r => r.Name.Split('/')[0]))
             {
                 var remoteNode = new SidebarItemViewModel(group.Key, PackIconMaterialKind.CloudOutline) { Parent = remotesItem, IsExpanded = true };
@@ -475,15 +523,6 @@ public partial class RepoDetailViewModel : ObservableObject
                 remotesItem.Children.Add(remoteNode);
             }
         }
-
-        // Set first commit as selected by default if any
-        if (Commits.Any() && SelectedCommit == null)
-        {
-            SelectedCommit = Commits.First();
-        }
-        
-        NotifyCanCommitChanged();
-        PushCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnSelectedFileChanged(FileStatusItem? value)
@@ -542,19 +581,19 @@ public partial class RepoDetailViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Stage(FileStatusItem item)
+    private async Task Stage(FileStatusItem item)
     {
         if (item == null) return;
         try { _gitService.Stage(_repoPath, item.Path); } catch { }
-        Refresh();
+        await RefreshAsync();
     }
 
     [RelayCommand]
-    private void Unstage(FileStatusItem item)
+    private async Task Unstage(FileStatusItem item)
     {
          if (item == null) return;
          try { _gitService.Unstage(_repoPath, item.Path); } catch { }
-        Refresh();
+         await RefreshAsync();
     }
     
     // Check allow only if StagedChanges has items
@@ -580,16 +619,17 @@ public partial class RepoDetailViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanCommitFunc))]
-    private void Commit()
+    private async Task Commit()
     {
         // Double check
         if (StagedChanges.Count == 0) return;
         
         try 
         {
-            _gitService.Commit(_repoPath, CommitMessage, "Digit User", "user@digit.local");
+            var msg = CommitMessage;
+            await Task.Run(() => _gitService.Commit(_repoPath, msg, "Digit User", "user@digit.local"));
             CommitMessage = "";
-            Refresh();
+            await RefreshAsync();
         }
         catch (Exception)
         {
@@ -605,7 +645,7 @@ public partial class RepoDetailViewModel : ObservableObject
     
 
     [RelayCommand]
-    private void DeleteRef(GitRef gitRef)
+    private async Task DeleteRef(GitRef gitRef)
     {
         if (gitRef == null) return;
         var result = MessageBox.Show($"Are you sure you want to delete {gitRef.Type} '{gitRef.Name}'?", "Confirm Delete", MessageBoxButton.YesNo, MessageBoxImage.Warning);
@@ -615,7 +655,7 @@ public partial class RepoDetailViewModel : ObservableObject
             {
                 if (gitRef.Type == RefType.Tag) _gitService.DeleteTag(RepoPath, gitRef.Name);
                 else _gitService.DeleteBranch(RepoPath, gitRef.Name);
-                Refresh();
+                await RefreshAsync();
             }
             catch (Exception ex) { MessageBox.Show("Error: " + ex.Message); }
         }
@@ -623,23 +663,23 @@ public partial class RepoDetailViewModel : ObservableObject
 
 
     [RelayCommand(CanExecute = nameof(CanPushFunc))]
-    private void Push()
+    private async Task Push()
     {
          try 
          {
-             _gitService.Push(RepoPath);
-             Refresh();
+             await Task.Run(() => _gitService.Push(RepoPath));
+             await RefreshAsync();
          } 
          catch { /* Ignore or Log */ }
     }
 
     [RelayCommand]
-    private void Pull()
+    private async Task Pull()
     {
         try
         {
-            _gitService.Pull(RepoPath);
-            Refresh();
+            await Task.Run(() => _gitService.Pull(RepoPath));
+            await RefreshAsync();
         }
         catch { /* Ignore or Log */ }
     }

@@ -23,7 +23,7 @@ public class ProjectService : IProjectService
              // We'll trust the DashboardView to have a generic "Add" button if list is empty
              // or the "Add" card will be manually added if the group doesn't exist.
              // For now, let's add the default Add button if truly empty so UI isn't blank.
-             Projects.Add(ProjectItem.CreateAddButton("General")); 
+             Projects.Add(ProjectItem.CreateAddButton(null)); 
         }
         
         Projects.CollectionChanged += (s, e) => SaveProjects();
@@ -62,6 +62,17 @@ public class ProjectService : IProjectService
 
                     Projects.Add(item);
                 }
+
+                // Restore Add Buttons for each group
+                var groups = Projects.Select(p => p.Group).Distinct().ToList();
+                foreach (var group in groups)
+                {
+                    if (!Projects.Any(p => p.Group == group && p.IsAddButton))
+                    {
+                        Projects.Add(ProjectItem.CreateAddButton(group));
+                    }
+                }
+
                 if (needSave) SaveProjects();
             }
         }
@@ -136,5 +147,14 @@ public class ProjectService : IProjectService
         {
             ActiveProjects.Remove(project);
         }
+    }
+    public void RemoveGroup(string groupName)
+    {
+        var itemsToRemove = Projects.Where(p => p.Group == groupName).ToList();
+        foreach (var item in itemsToRemove)
+        {
+            RemoveProject(item);
+        }
+        SaveProjects();
     }
 }

@@ -52,24 +52,41 @@ public partial class DashboardViewModel : ObservableObject
          }
     }
 
+    [ObservableProperty]
+    private bool _isLoading = false;
+
     [RelayCommand]
-    private void OpenProject(ProjectItem project)
+    private async Task OpenProject(ProjectItem project) // Changed to async Task for RelayCommand
     {
         if (project == null) return;
         if (project.IsAddButton)
         {
-            AddProject();
+            AddProject(project);
             return;
         }
         
-        // Notify Project Service (updates Sidebar)
-        _projectService.OpenProject(project);
+        IsLoading = true;
+        await Task.Delay(50); // Ensure UI renders the loader logic
 
-        _navigationService.NavigateTo<RepoDetailViewModel>(vm => vm.Initialize(project.Path));
+        try
+        {
+            // Notify Project Service (updates Sidebar)
+            _projectService.OpenProject(project);
+
+            // Navigate (Synchronous initialize will invoke here)
+            // We use Task.Run to offload if Initialize was purely data, but since it updates UI
+            // we keep it on UI thread but at least we showed the loader.
+            // If Initialize takes too long, we might want to make it async later.
+            _navigationService.NavigateTo<RepoDetailViewModel>(vm => vm.Initialize(project.Path));
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     [RelayCommand]
-    private void AddProject()
+    private void AddProject(ProjectItem context)
     {
         var dialog = new Microsoft.Win32.OpenFolderDialog
         {
@@ -82,9 +99,9 @@ public partial class DashboardViewModel : ObservableObject
             string path = dialog.FolderName;
             var dirName = new System.IO.DirectoryInfo(path).Name;
             
-            // For now default to "General", user can group later
-            // Or we could try to prompt for group.
-            _projectService.AddProject(dirName, path, "General");
+            // Use group from context (button clicked) or default to null (ungrouped)
+            string? targetGroup = context?.Group;
+            _projectService.AddProject(dirName, path, targetGroup);
         }
     }
 
@@ -98,6 +115,21 @@ public partial class DashboardViewModel : ObservableObject
             {
                 _projectService.AddGroup(dialog.GroupName);
             }
+        }
+    }
+
+    [RelayCommand]
+    private void RemoveGroup(object groupName)
+    {
+        // GroupName might be CollectionViewGroup or string
+        string name = groupName is CollectionViewGroup cvg ? cvg.Name.ToString() : groupName?.ToString();
+
+        if (string.IsNullOrEmpty(name)) return;
+
+        var result = MessageBox.Show($"Are you sure you want to remove the group '{name}' and all its projects?", "Remove Group", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (result == MessageBoxResult.Yes)
+        {
+            _projectService.RemoveGroup(name);
         }
     }
 

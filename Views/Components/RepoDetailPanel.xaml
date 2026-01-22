@@ -29,7 +29,7 @@
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="15">
                     <DockPanel LastChildFill="False" Margin="0,0,0,10">
-                        <TextBlock Text="{Binding UnstagedChanges.Count, StringFormat='{}UNSTAGED FILES ({0})'}" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" FontWeight="Bold" DockPanel.Dock="Left"/>
+                        <TextBlock Text="{Binding UnstagedChanges.Count, StringFormat='{}UNSTAGED FILES ({0})'}" Foreground="#BBBBBB" FontSize="11" FontWeight="Bold" DockPanel.Dock="Left"/>
                         <Button Command="{Binding StageAllCommand}" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" DockPanel.Dock="Right">
                             <TextBlock Text="Stage All" Foreground="{DynamicResource SystemAccentBrush}" FontSize="10" FontWeight="Bold"/>
                         </Button>
@@ -74,7 +74,7 @@
                 </ItemsControl>
 
                     <DockPanel LastChildFill="False" Margin="0,20,0,10">
-                        <TextBlock Text="{Binding StagedChanges.Count, StringFormat='{}STAGED FILES ({0})'}" Foreground="{DynamicResource SecondaryBrush}" FontSize="11" FontWeight="Bold" DockPanel.Dock="Left"/>
+                        <TextBlock Text="{Binding StagedChanges.Count, StringFormat='{}STAGED FILES ({0})'}" Foreground="#BBBBBB" FontSize="11" FontWeight="Bold" DockPanel.Dock="Left"/>
                         <Button Command="{Binding UnstageAllCommand}" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand" DockPanel.Dock="Right">
                             <TextBlock Text="Unstage All" Foreground="{DynamicResource SystemAccentBrush}" FontSize="10" FontWeight="Bold"/>
                         </Button>
@@ -153,11 +153,11 @@
                              </Border>
                              <StackPanel>
                                  <TextBlock Text="{Binding SelectedCommit.Author}" Foreground="{DynamicResource TextBrush}" FontWeight="SemiBold"/>
-                                 <TextBlock Text="{Binding SelectedCommit.Date}" Foreground="{DynamicResource SecondaryBrush}" FontSize="11"/>
+                                 <TextBlock Text="{Binding SelectedCommit.Date}" Foreground="#999999" FontSize="11"/>
                              </StackPanel>
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Text="{Binding SelectedCommit.ShaShort}" Foreground="{DynamicResource SecondaryBrush}" FontFamily="Consolas" VerticalAlignment="Top"/>
+                    <TextBlock Grid.Column="1" Text="{Binding SelectedCommit.ShaShort}" Foreground="{DynamicResource SystemAccentBrush}" FontFamily="Consolas" VerticalAlignment="Top"/>
                 </Grid>
             </Border>
             

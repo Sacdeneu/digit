@@ -10,6 +10,7 @@ public interface IProjectService
     void AddProject(string name, string path, string group);
     void RemoveProject(ProjectItem project);
     void AddGroup(string groupName);
+    void RemoveGroup(string groupName);
     void OpenProject(ProjectItem project);
     void CloseProject(ProjectItem project);
 }
@@ -54,7 +55,7 @@ public class ProjectItem
     
     public ProjectItem() { }
 
-    public ProjectItem(string name, string path, string group = "General", string[]? tags = null, bool isAddButton = false, string? remoteUrl = null)
+    public ProjectItem(string name, string path, string? group = null, string[]? tags = null, bool isAddButton = false, string? remoteUrl = null)
     {
         Name = name;
         Path = path;

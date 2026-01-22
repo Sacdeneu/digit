@@ -6,9 +6,14 @@
              xmlns:local="clr-namespace:Digit.Views"
              xmlns:components="clr-namespace:Digit.Views.Components"
              xmlns:vm="clr-namespace:Digit.ViewModels"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
              mc:Ignorable="d" 
              d:DesignHeight="850" d:DesignWidth="1400" Background="{DynamicResource ControlDarkBrush}"
              x:Name="RootWindow">
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </UserControl.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -62,6 +67,32 @@
             </Grid.Style>
             
             <components:RepoDetailPanel/>
+        </Grid>
+        <Grid Grid.Column="0" Grid.ColumnSpan="5" Background="#AA1E1E22" Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}" d:Visibility="Visible">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                 <!-- Custom Circular Spinner (Path) -->
+                 <Path Stroke="{DynamicResource SystemAccentBrush}" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="50" Height="50" Data="M 25,0 A 25,25 0 1 1 0,25" Stretch="None" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                     <Path.RenderTransform>
+                         <RotateTransform Angle="0"/>
+                     </Path.RenderTransform>
+                     <Path.Style>
+                         <Style TargetType="Path">
+                             <Style.Triggers>
+                                 <Trigger Property="IsVisible" Value="True">
+                                     <Trigger.EnterActions>
+                                         <BeginStoryboard>
+                                             <Storyboard>
+                                                 <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1" RepeatBehavior="Forever"/>
+                                             </Storyboard>
+                                         </BeginStoryboard>
+                                     </Trigger.EnterActions>
+                                 </Trigger>
+                             </Style.Triggers>
+                         </Style>
+                     </Path.Style>
+                 </Path>
+                 <TextBlock Text="Loading Repository..." Margin="0,20,0,0" Foreground="White" HorizontalAlignment="Center" FontSize="18" FontWeight="Light"/>
+            </StackPanel>
         </Grid>
     </Grid>
 </UserControl>

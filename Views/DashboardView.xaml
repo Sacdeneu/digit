@@ -86,12 +86,34 @@
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Name}" 
-                                       FontWeight="SemiBold" 
-                                       FontSize="12" 
-                                       Foreground="{DynamicResource TextBrush}" 
-                                       Margin="0,20,0,10"
-                                       Typography.Capitals="AllSmallCaps"/>
+                            <Grid Margin="0,20,0,10">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Name}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Name}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <TextBlock Text="{Binding Name}" 
+                                           FontWeight="SemiBold" 
+                                           FontSize="12" 
+                                           Foreground="{DynamicResource TextBrush}" 
+                                           Typography.Capitals="AllSmallCaps"
+                                           VerticalAlignment="Center"/>
+                                <Button Command="{Binding DataContext.RemoveGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding Name}"
+                                        HorizontalAlignment="Right"
+                                        Background="Transparent" BorderThickness="0"
+                                        Width="20" Height="20"
+                                        ToolTip="Delete Group">
+                                     <iconPacks:PackIconMaterial Kind="TrashCanOutline" Width="12" Height="12" Foreground="#666"/>
+                                </Button>
+                            </Grid>
                         </DataTemplate>
                     </GroupStyle.HeaderTemplate>
                 </GroupStyle>
@@ -125,7 +147,7 @@
                             BorderBrush="{StaticResource CardBorderBrush}"
                             BorderThickness="1"
                             Margin="0,0,20,20"
-                            Width="300" Height="160"
+                            Width="300" Height="170"
                             Padding="0">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
@@ -133,22 +155,49 @@
                                         Background="{TemplateBinding Background}" 
                                         BorderBrush="{TemplateBinding BorderBrush}" 
                                         BorderThickness="{TemplateBinding BorderThickness}"
-                                        CornerRadius="16"
+                                        CornerRadius="12"
                                         Effect="{StaticResource CardShadow}">
                                     <Grid>
                                         <!-- Glow on Hover -->
-                                        <Border x:Name="HoverGlow" CornerRadius="16" Opacity="0" BorderBrush="{DynamicResource SystemAccentBrush}" BorderThickness="1.5" Effect="{StaticResource AccentShadow}"/>
+                                        <Border x:Name="HoverGlow" CornerRadius="12" Opacity="0" BorderBrush="{DynamicResource SystemAccentBrush}" BorderThickness="1.5" Effect="{StaticResource AccentShadow}"/>
 
                                         <Grid x:Name="ProjectContent" Visibility="{Binding IsAddButton, Converter={StaticResource InverseBoolToVis}}">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="*"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
                                             
-                                            <!-- Top Row: Logo & Remote Type -->
-                                             <Grid Margin="0,0,0,10">
-                                                 <iconPacks:PackIconMaterial x:Name="LogoIcon" Kind="Git" Width="20" Height="20" VerticalAlignment="Center">
+                                            <!-- Remote Badge (Top Left) -->
+                                            <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="15" Padding="6,2" CornerRadius="4" Background="#15FFFFFF">
+                                                <Grid>
+                                                    <StackPanel Orientation="Horizontal" Visibility="{Binding RemoteUrl, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                         <iconPacks:PackIconMaterial Kind="Cloud" Width="10" Height="10" Foreground="#AAA" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                         <TextBlock Text="Remote" FontSize="10" Foreground="#AAA" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="Local" FontSize="10" Foreground="#AAA" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding RemoteUrl}" Value="{x:Null}">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                            </Border>
+
+                                            <!-- Delete Button (Top Right) -->
+                                            <Button x:Name="DeleteButton" Command="{Binding DataContext.RemoveProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Background="Transparent" BorderThickness="0" Width="24" Height="24" Padding="0"
+                                                    ToolTip="Remove project"
+                                                    VerticalAlignment="Top" HorizontalAlignment="Right" Margin="15" Opacity="0">
+                                                <iconPacks:PackIconMaterial Kind="TrashCanOutline" Width="14" Height="14" Foreground="#AA3333"/>
+                                            </Button>
+
+                                            <!-- Main Center Content -->
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,-10,0,0">
+                                                <!-- Icon/Logo -->
+                                                 <iconPacks:PackIconMaterial Kind="{Binding LogoKind}" Width="32" Height="32" HorizontalAlignment="Center" Margin="0,0,0,10">
                                                      <iconPacks:PackIconMaterial.Style>
                                                          <Style TargetType="iconPacks:PackIconMaterial">
                                                              <Setter Property="Foreground" Value="{DynamicResource SystemAccentBrush}"/>
@@ -161,48 +210,41 @@
                                                          </Style>
                                                      </iconPacks:PackIconMaterial.Style>
                                                  </iconPacks:PackIconMaterial>
-                                                 
-                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                     <Border Padding="8,2" CornerRadius="4" Background="#33FFFFFF" Margin="0,0,8,0">
-                                                         <TextBlock Text="{Binding RemoteUrl, TargetNullValue='local'}" FontSize="9" Foreground="#AAA" MaxWidth="100" TextTrimming="CharacterEllipsis"/>
-                                                     </Border>
-                                                     <Button Command="{Binding DataContext.RemoveProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                             CommandParameter="{Binding}"
-                                                             Background="Transparent" BorderThickness="0" Width="20" Height="20" Padding="0"
-                                                             ToolTip="Remove project from list">
-                                                         <iconPacks:PackIconMaterial Kind="TrashCanOutline" Width="14" Height="14" Foreground="#AA3333"/>
-                                                     </Button>
-                                                 </StackPanel>
-                                             </Grid>
-
-                                            <!-- Middle Row: Name & Branch -->
-                                            <StackPanel Grid.Row="1" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="White" FontSize="18" Margin="0,0,0,4"/>
-                                                <StackPanel Orientation="Horizontal">
-                                                    <iconPacks:PackIconMaterial Kind="SourceBranch" Width="12" Height="12" Foreground="{DynamicResource SystemAccentBrush}" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                                                    <TextBlock Text="{Binding CurrentBranch}" Foreground="{DynamicResource SystemAccentBrush}" FontSize="12" FontWeight="SemiBold"/>
+                                                
+                                                <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" FontSize="16" HorizontalAlignment="Center"/>
+                                                
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,5,0,0">
+                                                    <iconPacks:PackIconMaterial Kind="SourceBranch" Width="10" Height="10" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                    <TextBlock Text="{Binding CurrentBranch}" Foreground="{DynamicResource SecondaryBrush}" FontSize="12"/>
                                                 </StackPanel>
-                                                <TextBlock Text="{Binding Path}" Foreground="#666" FontSize="10" Margin="0,5,0,0" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                             
-                                            <!-- Bottom Row: Editors -->
-                                            <ItemsControl Grid.Row="2" ItemsSource="{Binding DataContext.Editors, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="0,15,0,0">
+                                            <!-- Bottom Left: Editors -->
+                                            <ItemsControl ItemsSource="{Binding DataContext.Editors, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="15,0,0,15">
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Button Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                                Command="{Binding DataContext.OpenProjectInEditorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                Margin="0,0,10,0" Width="32" Height="32" Padding="0" Cursor="Hand">
+                                                        <Button Command="{Binding DataContext.OpenProjectInEditorCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                Margin="0,0,5,0" Width="36" Height="30" Padding="0" Cursor="Hand" BorderThickness="0" Background="Transparent" ToolTip="{Binding Name}">
                                                             <Button.Template>
                                                                 <ControlTemplate TargetType="Button">
-                                                                    <Border x:Name="IconBorder" Background="#252529" CornerRadius="16" BorderBrush="#333" BorderThickness="1">
-                                                                        <iconPacks:PackIconMaterial Kind="{Binding IconKind}" Width="16" Height="16" Foreground="#888" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                    <Border x:Name="EditorBorder" CornerRadius="6" Background="Transparent" BorderThickness="1" BorderBrush="#333">
+                                                                        <iconPacks:PackIconMaterial x:Name="EditorIcon" Kind="{Binding IconKind}" Width="16" Height="16" Foreground="#666" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                                     </Border>
                                                                     <ControlTemplate.Triggers>
+                                                                        <!-- Styles per editor -->
+                                                                         <DataTrigger Binding="{Binding Id}" Value="vscode">
+                                                                            <Setter TargetName="EditorBorder" Property="BorderBrush" Value="#007ACC"/>
+                                                                            <Setter TargetName="EditorIcon" Property="Foreground" Value="#007ACC"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Id}" Value="visualstudio">
+                                                                            <Setter TargetName="EditorBorder" Property="BorderBrush" Value="#5C2D91"/>
+                                                                            <Setter TargetName="EditorIcon" Property="Foreground" Value="#5C2D91"/>
+                                                                        </DataTrigger>
+                                                                        
                                                                         <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="IconBorder" Property="Background" Value="{DynamicResource SystemAccentBrush}"/>
-                                                                            <Setter TargetName="IconBorder" Property="BorderBrush" Value="White"/>
-                                                                            <Setter Property="Foreground" Value="White"/>
+                                                                             <Setter TargetName="EditorBorder" Property="Opacity" Value="0.8"/>
+                                                                             <Setter TargetName="EditorBorder" Property="Background" Value="#11FFFFFF"/>
                                                                         </Trigger>
                                                                     </ControlTemplate.Triggers>
                                                                 </ControlTemplate>
@@ -234,9 +276,11 @@
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Trigger.EnterActions>
                                             <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverGlow" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/></Storyboard></BeginStoryboard>
+                                            <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="DeleteButton" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/></Storyboard></BeginStoryboard>
                                         </Trigger.EnterActions>
                                         <Trigger.ExitActions>
                                             <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverGlow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard>
+                                            <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="DeleteButton" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/></Storyboard></BeginStoryboard>
                                         </Trigger.ExitActions>
                                     </Trigger>
                                     <DataTrigger Binding="{Binding IsAddButton}" Value="True">
@@ -249,5 +293,33 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
+
+        <!-- Loading Overlay -->
+        <Grid Grid.RowSpan="2" Background="#CC000000" Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}" d:Visibility="Visible">
+             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                 <!-- Custom Circular Spinner (Path) -->
+                 <Path Stroke="{DynamicResource SystemAccentBrush}" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="50" Height="50" Data="M 25,0 A 25,25 0 1 1 0,25" Stretch="None" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                     <Path.RenderTransform>
+                         <RotateTransform Angle="0"/>
+                     </Path.RenderTransform>
+                     <Path.Style>
+                         <Style TargetType="Path">
+                             <Style.Triggers>
+                                 <Trigger Property="IsVisible" Value="True">
+                                     <Trigger.EnterActions>
+                                         <BeginStoryboard>
+                                             <Storyboard>
+                                                 <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:1" RepeatBehavior="Forever"/>
+                                             </Storyboard>
+                                         </BeginStoryboard>
+                                     </Trigger.EnterActions>
+                                 </Trigger>
+                             </Style.Triggers>
+                         </Style>
+                     </Path.Style>
+                 </Path>
+                 <TextBlock Text="Loading Project..." Margin="0,20,0,0" Foreground="White" HorizontalAlignment="Center" FontSize="18" FontWeight="Light"/>
+             </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

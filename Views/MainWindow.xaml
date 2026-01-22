@@ -15,113 +15,159 @@
         helpers:CornerRadiusHelper.CornerRadius="12">
     
     <WindowChrome.WindowChrome>
-        <WindowChrome GlassFrameThickness="0" CornerRadius="0" CaptionHeight="0" ResizeBorderThickness="5"/>
+        <WindowChrome GlassFrameThickness="0" CornerRadius="12" CaptionHeight="40" ResizeBorderThickness="5"/>
     </WindowChrome.WindowChrome>
 
-    <Border Background="{DynamicResource ControlDarkBrush}" CornerRadius="{Binding Path=(helpers:CornerRadiusHelper.CornerRadius), RelativeSource={RelativeSource AncestorType=Window}}">
+    <Border Background="{DynamicResource ControlDarkBrush}" CornerRadius="12" BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="1">
         <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="60"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        
-        <!-- Sidebar -->
-        <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="0,0,1,0">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- Logo -->
-                    <RowDefinition Height="*"/>    <!-- Nav -->
-                    <RowDefinition Height="Auto"/> <!-- Settings -->
-                </Grid.RowDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/> <!-- TitleBar -->
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Custom Title Bar -->
+            <Grid Height="40" VerticalAlignment="Top">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
                 
-                <!-- Logo/Brand (Top) -->
-                <Border Height="60" Width="60">
-                    <Button Command="{Binding NavigateHomeCommand}" Background="Transparent" BorderThickness="0" Cursor="Hand">
-                        <iconPacks:PackIconMaterial Kind="SourceBranch" Width="30" Height="30" Foreground="{DynamicResource SystemAccentBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                <!-- Caption Buttons -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,10,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Click="OnMinimizeClick" Width="46" Height="32" Background="Transparent" BorderThickness="0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+                        <iconPacks:PackIconMaterial Kind="WindowMinimize" Width="10" Height="10" Foreground="{DynamicResource TextBrush}"/>
                     </Button>
-                </Border>
-                
-                <!-- Navigation -->
-                <ScrollViewer Grid.Row="1" Margin="0,20,0,0" VerticalScrollBarVisibility="Hidden">
-                        <StackPanel>
-                            <Button Command="{Binding NavigateHomeCommand}" Width="40" Height="40" Margin="0,5" Background="Transparent" BorderThickness="0" ToolTip="Dashboard">
-                             <iconPacks:PackIconMaterial Kind="ViewDashboard" Width="20" Height="20" Foreground="{DynamicResource TextBrush}" />
-                        </Button>
-                        
-                        <!-- Active Projects List -->
-                        <ItemsControl ItemsSource="{Binding ActiveProjects}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,5">
-                                        <Button Command="{Binding DataContext.OpenProjectCommand, RelativeSource={RelativeSource AncestorType=Window}}" 
-                                                CommandParameter="{Binding}"
-                                                Width="40" Height="40" Background="{DynamicResource ControlLightBrush}" BorderThickness="0" 
-                                                ToolTip="{Binding Name}">
-                                            <Button.Resources>
-                                                <Style TargetType="Border"><Setter Property="CornerRadius" Value="8"/></Style>
-                                            </Button.Resources>
-                                            <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource ControlLightBrush}">
-                                                <Grid>
-                                                    <iconPacks:PackIconMaterial Kind="Git" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                        <iconPacks:PackIconMaterial.Style>
-                                                            <Style TargetType="iconPacks:PackIconMaterial">
-                                                                <Setter Property="Foreground" Value="{DynamicResource SystemAccentBrush}"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="SourceBranch">
-                                                                        <Setter Property="Visibility" Value="Collapsed"/>
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="Gitlab"><Setter Property="Foreground" Value="#FC6D26"/><Setter Property="Kind" Value="Gitlab"/></DataTrigger>
-                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="Github"><Setter Property="Foreground" Value="White"/><Setter Property="Kind" Value="Github"/></DataTrigger>
-                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="Bitbucket"><Setter Property="Foreground" Value="#0052CC"/><Setter Property="Kind" Value="Bitbucket"/></DataTrigger>
-                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="MicrosoftAzureDevops"><Setter Property="Foreground" Value="#0078D7"/><Setter Property="Kind" Value="MicrosoftAzureDevops"/></DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </iconPacks:PackIconMaterial.Style>
-                                                    </iconPacks:PackIconMaterial>
-                                                    <TextBlock Text="{Binding Initials}" Visibility="Collapsed" Foreground="{DynamicResource SystemAccentBrush}" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="10">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding LogoKind}" Value="SourceBranch">
-                                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Grid>
-                                            </Border>
-                                        </Button>
-                                        
-                                         <!-- Close Overlay -->
-                                        <Button Command="{Binding DataContext.CloseProjectCommand, RelativeSource={RelativeSource AncestorType=Window}}" 
-                                                CommandParameter="{Binding}"
-                                                Width="14" Height="14" Background="#AA3333" BorderThickness="0"
-                                                VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,-2,-2,0"
-                                                ToolTip="Close Project">
-                                            <Button.Resources>
-                                                <Style TargetType="Border"><Setter Property="CornerRadius" Value="7"/></Style>
-                                            </Button.Resources>
-                                            <iconPacks:PackIconMaterial Kind="Close" Width="8" Height="8" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                                        </Button>
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ScrollViewer>
-                
-                <!-- Settings/Profile (Bottom) -->
-                <StackPanel Grid.Row="2" Margin="0,0,0,15">
-                     <Button Command="{Binding OpenSettingsCommand}" Width="40" Height="40" Margin="0,5" Background="Transparent" BorderThickness="0" ToolTip="Settings">
-                        <iconPacks:PackIconMaterial Kind="Cog" Width="20" Height="20" Foreground="#858585" />
+                    <Button Click="OnMaximizeClick" Width="46" Height="32" Background="Transparent" BorderThickness="0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+                        <iconPacks:PackIconMaterial Kind="WindowMaximize" Width="10" Height="10" Foreground="{DynamicResource TextBrush}"/>
+                    </Button>
+                    <Button Click="OnCloseClick" Width="46" Height="32" Background="Transparent" BorderThickness="0" Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+                        <Button.Resources>
+                            <Style TargetType="Button" BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#E81123"/>
+                                        <Setter Property="Foreground" Value="White"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Resources>
+                        <iconPacks:PackIconMaterial Kind="WindowClose" Width="10" Height="10" Foreground="{DynamicResource TextBrush}"/>
                     </Button>
                 </StackPanel>
             </Grid>
-        </Border>
 
-        <!-- Main Content -->
-        <ContentControl Grid.Column="1" Content="{Binding CurrentView}"/>
-    </Grid>
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                
+                <!-- Sidebar -->
+                <Border Background="{DynamicResource SidebarBrush}" BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="0,0,1,0" CornerRadius="12,0,0,12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/> <!-- Logo -->
+                            <RowDefinition Height="*"/>    <!-- Nav -->
+                            <RowDefinition Height="Auto"/> <!-- Settings -->
+                        </Grid.RowDefinitions>
+                        
+                        <!-- Logo/Brand (Top) -->
+                        <Border Height="60" Width="60">
+                            <Button Command="{Binding NavigateHomeCommand}" Background="Transparent" BorderThickness="0" Cursor="Hand" ToolTip="Home">
+                                <iconPacks:PackIconMaterial Kind="SourceBranch" Width="30" Height="30" Foreground="{DynamicResource SystemAccentBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            </Button>
+                        </Border>
+                        
+                        <!-- Navigation -->
+                        <ScrollViewer Grid.Row="1" Margin="0,20,0,0" VerticalScrollBarVisibility="Hidden">
+                                <StackPanel>
+                                    <Button Command="{Binding NavigateHomeCommand}" Width="40" Height="40" Margin="0,5" Background="Transparent" BorderThickness="0" ToolTip="Dashboard">
+                                     <iconPacks:PackIconMaterial Kind="ViewDashboard" Width="20" Height="20" Foreground="{DynamicResource TextBrush}" />
+                                </Button>
+                                
+                                <!-- Active Projects List -->
+                                <ItemsControl ItemsSource="{Binding ActiveProjects}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,5">
+                                                <Button Command="{Binding DataContext.OpenProjectCommand, RelativeSource={RelativeSource AncestorType=Window}}" 
+                                                        CommandParameter="{Binding}"
+                                                        Width="40" Height="40" Background="{DynamicResource ControlLightBrush}" BorderThickness="0" 
+                                                        ToolTip="{Binding Name}">
+                                                    <Button.Resources>
+                                                        <Style TargetType="Border"><Setter Property="CornerRadius" Value="8"/></Style>
+                                                    </Button.Resources>
+                                                    <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource ControlLightBrush}">
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding Initials}"  Foreground="{DynamicResource SystemAccentBrush}" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="11"/>
+                                                            
+                                                            <!-- Provider Logo Badge -->
+                                                            <Border Background="{DynamicResource ControlLightBrush}" CornerRadius="4" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="-2,-2,-4,-4" Padding="2">
+                                                                 <iconPacks:PackIconMaterial Kind="Git" Width="10" Height="10">
+                                                                    <iconPacks:PackIconMaterial.Style>
+                                                                        <Style TargetType="iconPacks:PackIconMaterial">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource SystemAccentBrush}"/>
+                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding LogoKind}" Value="SourceBranch"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                                                                <DataTrigger Binding="{Binding LogoKind}" Value="Gitlab"><Setter Property="Foreground" Value="#FC6D26"/><Setter Property="Kind" Value="Gitlab"/></DataTrigger>
+                                                                                <DataTrigger Binding="{Binding LogoKind}" Value="Github"><Setter Property="Foreground" Value="#FFFFFF"/><Setter Property="Kind" Value="Github"/></DataTrigger>
+                                                                                <DataTrigger Binding="{Binding LogoKind}" Value="Bitbucket"><Setter Property="Foreground" Value="#0052CC"/><Setter Property="Kind" Value="Bitbucket"/></DataTrigger>
+                                                                                <DataTrigger Binding="{Binding LogoKind}" Value="MicrosoftAzureDevops"><Setter Property="Foreground" Value="#0078D7"/><Setter Property="Kind" Value="MicrosoftAzureDevops"/></DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </iconPacks:PackIconMaterial.Style>
+                                                                </iconPacks:PackIconMaterial>
+                                                            </Border>
+                                                        </Grid>
+                                                    </Border>
+                                                </Button>
+                                                
+                                                <!-- Close Overlay (Replaced Trash with Close 'X', no red background) -->
+                                            <Button x:Name="DeleteInfoButton" Command="{Binding DataContext.RemoveProjectCommand, RelativeSource={RelativeSource AncestorType=Window}}" 
+                                                    CommandParameter="{Binding}"
+                                                    Width="16" Height="16" Background="Transparent" BorderThickness="0"
+                                                    VerticalAlignment="Top" HorizontalAlignment="Right" Margin="0,-4,-4,0"
+                                                    ToolTip="Delete Project" Opacity="0">
+                                                <iconPacks:PackIconMaterial Kind="TrashCanOutline" Width="10" Height="10" Foreground="#AA3333" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                            </Button>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Trigger.EnterActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="DeleteInfoButton" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.2"/>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.EnterActions>
+                                                    <Trigger.ExitActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="DeleteInfoButton" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.2"/>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.ExitActions>
+                                                </Trigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+                        
+                        <!-- Settings/Profile (Bottom) -->
+                        <StackPanel Grid.Row="2" Margin="0,0,0,15">
+                             <Button Command="{Binding OpenSettingsCommand}" Width="40" Height="40" Margin="0,5" Background="Transparent" BorderThickness="0" ToolTip="Settings">
+                                <iconPacks:PackIconMaterial Kind="Cog" Width="20" Height="20" Foreground="#858585" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                
+                <!-- Main Content -->
+                <ContentControl Grid.Column="1" Content="{Binding CurrentView}"/>
+            </Grid>
+        </Grid>
     </Border>
 </Window>
