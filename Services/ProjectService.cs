@@ -89,6 +89,10 @@ public class ProjectService : IProjectService
         catch { }
     }
 
+    /// <summary>Public wrapper for callers that mutate an existing ProjectItem's properties
+    /// (which does not raise Projects.CollectionChanged, so the autosave above never fires).</summary>
+    public void Save() => SaveProjects();
+
     public void AddProject(string name, string path, string group)
     {
         var remoteUrl = _gitService.GetRemoteUrl(path);

@@ -33,6 +33,20 @@ public class SettingsService : ISettingsService
         set { _data.LastProjectPath = value; Save(); }
     }
 
+    public bool ShowMergeRequestsNav
+    {
+        get => _data.ShowMergeRequestsNav;
+        set { _data.ShowMergeRequestsNav = value; Save(); }
+    }
+
+    public bool ShowIssuesNav
+    {
+        get => _data.ShowIssuesNav;
+        set { _data.ShowIssuesNav = value; Save(); }
+    }
+
+    public event Action? SettingsChanged;
+
     public bool IsEditorEnabled(string editorId)
     {
         return !_data.DisabledEditors.Contains(editorId);
@@ -71,6 +85,7 @@ public class SettingsService : ISettingsService
             File.WriteAllText(SettingsFile, json);
         }
         catch { /* Ignore save errors for now */ }
+        SettingsChanged?.Invoke();
     }
 
     private SettingsData Load()
@@ -93,6 +108,8 @@ public class SettingsService : ISettingsService
         public string Language { get; set; } = "English";
         public bool OpenLastProject { get; set; } = false;
         public string? LastProjectPath { get; set; }
+        public bool ShowMergeRequestsNav { get; set; } = true;
+        public bool ShowIssuesNav { get; set; } = true;
         public System.Collections.Generic.List<string> DisabledEditors { get; set; } = new();
     }
 }

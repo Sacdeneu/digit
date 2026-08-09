@@ -2,6 +2,7 @@ using System;
 using BeyondWPF.Common;
 using Digit.Views;
 using Digit.Services;
+using Digit.Services.GitLab;
 using Digit.ViewModels;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,12 +35,16 @@ public class Program
                     services.AddSingleton<IThemeService, ThemeService>();
                     services.AddSingleton<IGraphService, GraphService>();
                     services.AddSingleton<IEditorService, EditorService>();
-                    
+                    services.AddSingleton<IGitLabConnectionStore, GitLabConnectionStore>();
+                    services.AddHttpClient<IGitLabService, GitLabService>();
+
                     // Register ViewModels
                     services.AddSingleton<MainViewModel>();
                     services.AddSingleton<DashboardViewModel>();
                     services.AddTransient<RepoDetailViewModel>();
                     services.AddTransient<SettingsViewModel>();
+                    services.AddTransient<ViewModels.GitLab.GlobalMergeRequestsViewModel>();
+                    services.AddTransient<ViewModels.GitLab.GlobalIssuesViewModel>();
 
                     // Register Views
                     services.AddSingleton<MainWindow>(s => new MainWindow(s.GetRequiredService<MainViewModel>()));

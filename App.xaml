@@ -2,7 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Digit.Views"
+             xmlns:gitlab="clr-namespace:Digit.Views.GitLab"
              xmlns:vm="clr-namespace:Digit.ViewModels"
+             xmlns:vmgitlab="clr-namespace:Digit.ViewModels.GitLab"
              xmlns:entry="clr-namespace:Digit">
     <Application.Resources>
         <ResourceDictionary>
@@ -35,6 +37,12 @@
             </DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
                 <local:SettingsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vmgitlab:GlobalMergeRequestsViewModel}">
+                <gitlab:GlobalMergeRequestsView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vmgitlab:GlobalIssuesViewModel}">
+                <gitlab:GlobalIssuesView />
             </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

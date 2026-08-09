@@ -15,10 +15,16 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private object _currentView;
-    
+
     public ObservableCollection<ProjectItem> ActiveProjects => _projectService.ActiveProjects;
-    
+
     private readonly ISettingsService _settingsService;
+
+    [ObservableProperty]
+    private bool _showMergeRequestsNav;
+
+    [ObservableProperty]
+    private bool _showIssuesNav;
 
     public MainViewModel(INavigationService navigationService, IProjectService projectService, ISettingsService settingsService)
     {
@@ -26,8 +32,16 @@ public partial class MainViewModel : ObservableObject
         _projectService = projectService;
         _settingsService = settingsService;
 
+        _showMergeRequestsNav = _settingsService.ShowMergeRequestsNav;
+        _showIssuesNav = _settingsService.ShowIssuesNav;
+        _settingsService.SettingsChanged += () =>
+        {
+            ShowMergeRequestsNav = _settingsService.ShowMergeRequestsNav;
+            ShowIssuesNav = _settingsService.ShowIssuesNav;
+        };
+
         _navigationService.CurrentViewModelChanged += OnCurrentViewChanged;
-        
+
         // Initial View
         if (_settingsService.OpenLastProject && !string.IsNullOrEmpty(_settingsService.LastProjectPath))
         {
@@ -90,5 +104,17 @@ public partial class MainViewModel : ObservableObject
     private void OpenSettings()
     {
         _navigationService.NavigateTo<SettingsViewModel>();
+    }
+
+    [RelayCommand]
+    private void NavigateToGlobalMergeRequests()
+    {
+        _navigationService.NavigateTo<GitLab.GlobalMergeRequestsViewModel>();
+    }
+
+    [RelayCommand]
+    private void NavigateToGlobalIssues()
+    {
+        _navigationService.NavigateTo<GitLab.GlobalIssuesViewModel>();
     }
 }

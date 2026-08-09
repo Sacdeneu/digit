@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Digit.Services;
 
@@ -6,22 +8,41 @@ public interface IProjectService
 {
     ObservableCollection<ProjectItem> Projects { get; }
     ObservableCollection<ProjectItem> ActiveProjects { get; }
-    
+
     void AddProject(string name, string path, string group);
     void RemoveProject(ProjectItem project);
     void AddGroup(string groupName);
     void RemoveGroup(string groupName);
     void OpenProject(ProjectItem project);
     void CloseProject(ProjectItem project);
+
+    /// <summary>Persists the current Projects collection. Required after mutating properties
+    /// on an already-added ProjectItem (e.g. linking it to GitLab), since collection-changed
+    /// based autosave only fires on add/remove.</summary>
+    void Save();
 }
 
-public class ProjectItem
+public partial class ProjectItem : ObservableObject
 {
     public string Name { get; set; }
     public string Path { get; set; }
     public string Group { get; set; }
     public string? RemoteUrl { get; set; }
     public string? CurrentBranch { get; set; }
+
+    public string? GitLabConnectionId { get; set; }
+    public string? GitLabProjectPath { get; set; }
+
+    [JsonIgnore]
+    public bool IsGitLabLinked => !string.IsNullOrEmpty(GitLabConnectionId) && !string.IsNullOrEmpty(GitLabProjectPath);
+
+    [JsonIgnore]
+    [ObservableProperty]
+    private int _gitLabOpenMergeRequestCount;
+
+    [JsonIgnore]
+    [ObservableProperty]
+    private int _gitLabOpenIssueCount;
 
     public string LogoKind 
     {

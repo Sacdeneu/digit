@@ -1,8 +1,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Digit.Services;
+using Digit.Services.GitLab;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Data;
 
@@ -13,25 +15,55 @@ public partial class DashboardViewModel : ObservableObject
     private readonly INavigationService _navigationService;
     private readonly IProjectService _projectService;
     private readonly IEditorService _editorService;
+    private readonly IGitLabConnectionStore _connectionStore;
+    private readonly IGitLabService _gitLabService;
 
     [ObservableProperty]
     private string _title = "Projects";
 
     public ICollectionView ProjectsView { get; }
-    
+
     public ObservableCollection<EditorInfo> Editors => _editorService.Editors;
 
     [ObservableProperty]
     private string _searchText = string.Empty;
 
-    public DashboardViewModel(INavigationService navigationService, IProjectService projectService, IEditorService editorService)
+    public DashboardViewModel(INavigationService navigationService, IProjectService projectService, IEditorService editorService, IGitLabConnectionStore connectionStore, IGitLabService gitLabService)
     {
         _navigationService = navigationService;
         _projectService = projectService;
         _editorService = editorService;
+        _connectionStore = connectionStore;
+        _gitLabService = gitLabService;
 
         ProjectsView = CollectionViewSource.GetDefaultView(_projectService.Projects);
         ProjectsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ProjectItem.Group)));
+
+        _ = RefreshGitLabStatsAsync();
+    }
+
+    private async Task RefreshGitLabStatsAsync()
+    {
+        var linkedProjects = _projectService.Projects.Where(p => p.IsGitLabLinked).ToList();
+        var tasks = linkedProjects.Select(async project =>
+        {
+            var connection = _connectionStore.FindById(project.GitLabConnectionId);
+            if (connection == null) return;
+            try
+            {
+                var mrs = await _gitLabService.GetMergeRequestsAsync(connection, project.GitLabProjectPath!, state: "opened");
+                project.GitLabOpenMergeRequestCount = mrs.Count;
+            }
+            catch { /* Connection may be offline/misconfigured - leave count as-is */ }
+
+            try
+            {
+                var issues = await _gitLabService.GetIssuesAsync(connection, project.GitLabProjectPath!, state: "opened");
+                project.GitLabOpenIssueCount = issues.Count;
+            }
+            catch { }
+        });
+        await Task.WhenAll(tasks);
     }
 
     [RelayCommand]

@@ -1,0 +1,113 @@
+<UserControl x:Class="Digit.Views.Components.RepoOverviewTab"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:conv="clr-namespace:Digit.Converters"
+             xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="1000" Background="{DynamicResource ControlDarkBrush}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <conv:GitLabStateToBrushConverter x:Key="GitLabStateToBrushConverter"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="30">
+            <!-- Stat Cards -->
+            <StackPanel Orientation="Horizontal">
+                <Border Width="220" Background="{DynamicResource ControlLightBrush}" BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,16,0">
+                    <StackPanel>
+                        <TextBlock Text="Repository" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" Margin="0,0,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <iconPacks:PackIconMaterial Kind="SourceBranch" Width="16" Height="16" Foreground="{DynamicResource SystemAccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="{Binding CurrentBranch}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Commits[0].ShaShort}" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource SecondaryBrush}" Margin="22,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Button Command="{Binding OpenGitLabMergeRequestsCommand}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,16,0"
+                        Visibility="{Binding LinkedProject.IsGitLabLinked, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Border Width="220" Background="{DynamicResource ControlLightBrush}" BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="Merge Requests" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconMaterial Kind="SourceMerge" Width="16" Height="16" Foreground="{DynamicResource SystemAccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="{Binding LinkedProject.GitLabOpenMergeRequestCount}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text=" open" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Button>
+
+                <Button Command="{Binding OpenGitLabIssuesCommand}" Background="Transparent" BorderThickness="0" Padding="0"
+                        Visibility="{Binding LinkedProject.IsGitLabLinked, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Border Width="220" Background="{DynamicResource ControlLightBrush}" BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                        <StackPanel>
+                            <TextBlock Text="Issues" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal">
+                                <iconPacks:PackIconMaterial Kind="AlertCircleOutline" Width="16" Height="16" Foreground="{DynamicResource SystemAccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="{Binding LinkedProject.GitLabOpenIssueCount}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                                <TextBlock Text=" open" FontSize="12" Foreground="{DynamicResource SecondaryBrush}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Button>
+            </StackPanel>
+
+            <!-- Not linked hint -->
+            <TextBlock Margin="0,20,0,0" FontSize="13" Foreground="{DynamicResource SecondaryBrush}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding LinkedProject.IsGitLabLinked}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+                <Run Text="Not linked to GitLab. Head to the "/>
+                <Run Text="GitLab" FontWeight="Bold" Foreground="{DynamicResource SystemAccentBrush}"/>
+                <Run Text=" tab to connect this project."/>
+            </TextBlock>
+
+            <!-- Recent Merge Requests -->
+            <StackPanel Visibility="{Binding LinkedProject.IsGitLabLinked, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,30,0,0">
+                <TextBlock Text="Recent Merge Requests" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,10"/>
+                <ItemsControl ItemsSource="{Binding MergeRequests}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource ControlLightBrush}" BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconMaterial Kind="SourceBranch" Width="14" Height="14" Foreground="{Binding MergeRequest.State, Converter={StaticResource GitLabStateToBrushConverter}}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding MergeRequest.Title}" Foreground="{DynamicResource TextBrush}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding MergeRequest.Iid, StringFormat=' !{0}'}" Foreground="{DynamicResource SecondaryBrush}" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Recent Issues -->
+            <StackPanel Visibility="{Binding LinkedProject.IsGitLabLinked, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,20,0,0">
+                <TextBlock Text="Recent Issues" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,10"/>
+                <ItemsControl ItemsSource="{Binding Issues}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource ControlLightBrush}" BorderBrush="{DynamicResource BorderLightBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconMaterial Kind="AlertCircleOutline" Width="14" Height="14" Foreground="{Binding Issue.State, Converter={StaticResource GitLabStateToBrushConverter}}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding Issue.Title}" Foreground="{DynamicResource TextBrush}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding Issue.Iid, StringFormat=' #{0}'}" Foreground="{DynamicResource SecondaryBrush}" FontFamily="Consolas" FontSize="11" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

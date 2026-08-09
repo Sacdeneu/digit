@@ -1,12 +1,16 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Digit.Services;
+using Digit.Services.GitLab;
+using Digit.ViewModels.GitLab;
 using Digit.Controls;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using MahApps.Metro.IconPacks;
 
 namespace Digit.ViewModels;
@@ -17,6 +21,7 @@ public partial class RepoDetailViewModel : ObservableObject
     private readonly INavigationService _navigationService;
     private readonly ISettingsService _settingsService;
     private readonly IGraphService _graphService; // Added IGraphService
+    private readonly IProjectService _projectService;
     
     [ObservableProperty]
     private string _repoPath = string.Empty;
@@ -107,51 +112,10 @@ public partial class RepoDetailViewModel : ObservableObject
     private void ParseDiff(string diff)
     {
         DiffLines.Clear();
-        if (string.IsNullOrEmpty(diff)) return;
-
-        var allLines = diff.Split('\n');
-        // Filter out the first 4 lines if they are standard git diff headers
-        var lines = allLines.Skip(4).ToArray();
-        
-        int oldLine = 0;
-        int newLine = 0;
-
-        foreach (var line in lines)
+        // Local `git diff` output is prefixed by 4 standard header lines (diff/index/---/+++).
+        foreach (var line in Digit.Helpers.UnifiedDiffParser.Parse(diff, skipLines: 4))
         {
-            if (line.StartsWith("@@"))
-            {
-                // Parse header if needed, for MVP just show as header
-                // @@ -old,count +new,count @@
-                DiffLines.Add(new DiffLine(DiffType.Header, line, null, null));
-                
-                // Reset/Set line numbers from header? 
-                // Simple parsing for MVP:
-                // Try extract numbers
-                try 
-                {
-                    var parts = line.Split(' ');
-                    if (parts.Length >= 3)
-                    {
-                        var oldPart = parts[1].Substring(1).Split(',')[0];
-                        var newPart = parts[2].Substring(1).Split(',')[0];
-                        oldLine = int.Parse(oldPart);
-                        newLine = int.Parse(newPart);
-                    }
-                } catch { }
-            }
-            else if (line.StartsWith("+") && !line.StartsWith("+++"))
-            {
-                DiffLines.Add(new DiffLine(DiffType.Added, line, null, newLine++));
-            }
-            else if (line.StartsWith("-") && !line.StartsWith("---"))
-            {
-                DiffLines.Add(new DiffLine(DiffType.Removed, line, oldLine++, null));
-            }
-            else
-            {
-                // Context
-                DiffLines.Add(new DiffLine(DiffType.Context, line, oldLine++, newLine++));
-            }
+            DiffLines.Add(line);
         }
     }
 
@@ -338,24 +302,343 @@ public partial class RepoDetailViewModel : ObservableObject
          }
     }
 
-    public RepoDetailViewModel(IGitService gitService, INavigationService navigationService, ISettingsService settingsService, IGraphService graphService)
+    private readonly IGitLabService _gitLabService;
+    private readonly IGitLabConnectionStore _connectionStore;
+
+    public RepoDetailViewModel(IGitService gitService, INavigationService navigationService, ISettingsService settingsService, IGraphService graphService, IProjectService projectService, IGitLabService gitLabService, IGitLabConnectionStore connectionStore)
     {
         _gitService = gitService;
         _navigationService = navigationService;
         _settingsService = settingsService;
         _graphService = graphService; // Initialized IGraphService
+        _projectService = projectService;
+        _gitLabService = gitLabService;
+        _connectionStore = connectionStore;
+
+        MergeRequestsView = CollectionViewSource.GetDefaultView(MergeRequests);
+        MergeRequestsView.Filter = FilterMergeRequest;
+        IssuesView = CollectionViewSource.GetDefaultView(Issues);
+        IssuesView.Filter = FilterIssue;
     }
 
     [ObservableProperty]
     private bool _isLoading = false;
+
+    [ObservableProperty]
+    private RepoDetailTab _selectedTab = RepoDetailTab.Overview;
+
+    public bool IsOverviewTabActive => SelectedTab == RepoDetailTab.Overview;
+    public bool IsRepositoryTabActive => SelectedTab == RepoDetailTab.Repository;
+    public bool IsGitLabTabActive => SelectedTab == RepoDetailTab.GitLab;
+
+    partial void OnSelectedTabChanged(RepoDetailTab value)
+    {
+        OnPropertyChanged(nameof(IsOverviewTabActive));
+        OnPropertyChanged(nameof(IsRepositoryTabActive));
+        OnPropertyChanged(nameof(IsGitLabTabActive));
+    }
+
+    [RelayCommand]
+    private void SelectTab(RepoDetailTab tab)
+    {
+        SelectedTab = tab;
+    }
+
+    [ObservableProperty]
+    private ProjectItem? _linkedProject;
+
+    // Populated by RefreshGitLabAsync once the GitLab tab is wired up; the Overview tab's
+    // "Recent Merge Requests/Issues" lists read from these same collections.
+    public ObservableCollection<MergeRequestListItemViewModel> MergeRequests { get; } = new();
+    public ObservableCollection<IssueListItemViewModel> Issues { get; } = new();
+
+    [ObservableProperty]
+    private GitLabSubTab _gitLabSubTab = GitLabSubTab.MergeRequests;
+
+    [RelayCommand]
+    private void OpenGitLabMergeRequests()
+    {
+        GitLabSubTab = GitLabSubTab.MergeRequests;
+        SelectedTab = RepoDetailTab.GitLab;
+    }
+
+    [RelayCommand]
+    private void OpenGitLabIssues()
+    {
+        GitLabSubTab = GitLabSubTab.Issues;
+        SelectedTab = RepoDetailTab.GitLab;
+    }
+
+    // --- GitLab: linking ---
+
+    public ObservableCollection<GitLabConnection> GitLabConnections => _connectionStore.Connections;
+
+    [ObservableProperty]
+    private GitLabConnection? _selectedLinkConnection;
+
+    [ObservableProperty]
+    private string _linkProjectPathInput = string.Empty;
+
+    [ObservableProperty]
+    private bool _isLinkingGitLab;
+
+    [RelayCommand]
+    private async Task LinkGitLabProjectAsync()
+    {
+        if (SelectedLinkConnection == null || string.IsNullOrWhiteSpace(LinkProjectPathInput) || LinkedProject == null) return;
+
+        IsLinkingGitLab = true;
+        try
+        {
+            await _gitLabService.GetProjectAsync(SelectedLinkConnection, LinkProjectPathInput.Trim());
+
+            LinkedProject.GitLabConnectionId = SelectedLinkConnection.Id;
+            LinkedProject.GitLabProjectPath = LinkProjectPathInput.Trim();
+            _projectService.Save();
+            OnPropertyChanged(nameof(LinkedProject));
+
+            await RefreshGitLabAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not link this project: {ex.Message}", "Link to GitLab", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            IsLinkingGitLab = false;
+        }
+    }
+
+    // --- GitLab: MR / Issue lists ---
+
+    public ICollectionView MergeRequestsView { get; }
+    public ICollectionView IssuesView { get; }
+
+    [ObservableProperty]
+    private string _gitLabSearchText = string.Empty;
+
+    [ObservableProperty]
+    private string _gitLabStateFilter = "opened";
+
+    [ObservableProperty]
+    private bool _isGitLabLoading;
+
+    [ObservableProperty]
+    private object? _selectedGitLabItem;
+
+    [ObservableProperty]
+    private bool _isGitLabDetailOpen;
+
+    public bool IsMergeRequestDetailOpen => IsGitLabDetailOpen && SelectedGitLabItem is MergeRequestListItemViewModel;
+    public bool IsIssueDetailOpen => IsGitLabDetailOpen && SelectedGitLabItem is IssueListItemViewModel;
+
+    partial void OnSelectedGitLabItemChanged(object? value)
+    {
+        OnPropertyChanged(nameof(IsMergeRequestDetailOpen));
+        OnPropertyChanged(nameof(IsIssueDetailOpen));
+    }
+
+    partial void OnIsGitLabDetailOpenChanged(bool value)
+    {
+        OnPropertyChanged(nameof(IsMergeRequestDetailOpen));
+        OnPropertyChanged(nameof(IsIssueDetailOpen));
+    }
+
+    partial void OnGitLabSearchTextChanged(string value)
+    {
+        MergeRequestsView.Refresh();
+        IssuesView.Refresh();
+    }
+
+    partial void OnGitLabStateFilterChanged(string value)
+    {
+        _ = RefreshGitLabAsync();
+    }
+
+    private bool FilterMergeRequest(object obj)
+    {
+        if (obj is not MergeRequestListItemViewModel item) return false;
+        if (string.IsNullOrWhiteSpace(GitLabSearchText)) return true;
+        var search = GitLabSearchText.Trim();
+        if (item.MergeRequest.Title.Contains(search, StringComparison.OrdinalIgnoreCase)) return true;
+        if (search.TrimStart('!') is { Length: > 0 } iidSearch && item.MergeRequest.Iid.ToString().Contains(iidSearch)) return true;
+        return false;
+    }
+
+    private bool FilterIssue(object obj)
+    {
+        if (obj is not IssueListItemViewModel item) return false;
+        if (string.IsNullOrWhiteSpace(GitLabSearchText)) return true;
+        var search = GitLabSearchText.Trim();
+        if (item.Issue.Title.Contains(search, StringComparison.OrdinalIgnoreCase)) return true;
+        if (search.TrimStart('#') is { Length: > 0 } iidSearch && item.Issue.Iid.ToString().Contains(iidSearch)) return true;
+        return false;
+    }
+
+    [RelayCommand]
+    private async Task RefreshGitLabAsync()
+    {
+        if (LinkedProject == null || !LinkedProject.IsGitLabLinked) return;
+        var connection = _connectionStore.FindById(LinkedProject.GitLabConnectionId);
+        if (connection == null) return;
+
+        IsGitLabLoading = true;
+        try
+        {
+            var state = GitLabStateFilter == "all" ? null : GitLabStateFilter;
+
+            var mrs = await _gitLabService.GetMergeRequestsAsync(connection, LinkedProject.GitLabProjectPath!, state: state);
+            MergeRequests.Clear();
+            foreach (var mr in mrs) MergeRequests.Add(new MergeRequestListItemViewModel(mr, LinkedProject, connection, showProjectBadge: false));
+
+            var issues = await _gitLabService.GetIssuesAsync(connection, LinkedProject.GitLabProjectPath!, state: state);
+            Issues.Clear();
+            foreach (var issue in issues) Issues.Add(new IssueListItemViewModel(issue, LinkedProject, connection, showProjectBadge: false));
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Failed to load GitLab data: {ex.Message}", "GitLab", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            IsGitLabLoading = false;
+        }
+    }
+
+    [ObservableProperty]
+    private MergeRequestDetailViewModel? _selectedMergeRequestDetail;
+
+    [RelayCommand]
+    private void SelectMergeRequest(MergeRequestListItemViewModel item)
+    {
+        if (item == null) return;
+        SelectedGitLabItem = item;
+        IsGitLabDetailOpen = true;
+
+        SelectedMergeRequestDetail = new MergeRequestDetailViewModel(_gitLabService, item.Connection, item.Project.GitLabProjectPath!, item.MergeRequest);
+        SelectedMergeRequestDetail.CloseRequested += CloseGitLabDetail;
+        _ = SelectedMergeRequestDetail.LoadAsync();
+    }
+
+    [ObservableProperty]
+    private IssueDetailViewModel? _selectedIssueDetail;
+
+    [RelayCommand]
+    private void SelectIssue(IssueListItemViewModel item)
+    {
+        if (item == null) return;
+        SelectedGitLabItem = item;
+        IsGitLabDetailOpen = true;
+
+        SelectedIssueDetail = new IssueDetailViewModel(_gitLabService, item.Connection, item.Project.GitLabProjectPath!, item.Issue);
+        SelectedIssueDetail.CloseRequested += CloseGitLabDetail;
+        _ = SelectedIssueDetail.LoadAsync();
+    }
+
+    [RelayCommand]
+    private void CloseGitLabDetail()
+    {
+        SelectedGitLabItem = null;
+        IsGitLabDetailOpen = false;
+        SelectedMergeRequestDetail = null;
+        SelectedIssueDetail = null;
+    }
+
+    [RelayCommand]
+    private async Task CreateMergeRequestAsync()
+    {
+        if (LinkedProject == null) return;
+        var connection = _connectionStore.FindById(LinkedProject.GitLabConnectionId);
+        if (connection == null) return;
+
+        var dialog = new Views.NewMergeRequestDialog(Branches);
+        dialog.Owner = Application.Current.MainWindow;
+        if (dialog.ShowDialog() == true)
+        {
+            try
+            {
+                await _gitLabService.CreateMergeRequestAsync(connection, LinkedProject.GitLabProjectPath!, dialog.MrTitle, dialog.SourceBranch, dialog.TargetBranch, dialog.Description);
+                await RefreshGitLabAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to create merge request: {ex.Message}", "New Merge Request", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
+
+    [RelayCommand]
+    private async Task CreateIssueAsync()
+    {
+        if (LinkedProject == null) return;
+        var connection = _connectionStore.FindById(LinkedProject.GitLabConnectionId);
+        if (connection == null) return;
+
+        var dialog = new Views.NewIssueDialog();
+        dialog.Owner = Application.Current.MainWindow;
+        if (dialog.ShowDialog() == true)
+        {
+            try
+            {
+                await _gitLabService.CreateIssueAsync(connection, LinkedProject.GitLabProjectPath!, dialog.IssueTitle, dialog.Description);
+                await RefreshGitLabAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to create issue: {ex.Message}", "New Issue", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
 
     public async void Initialize(string repoPath)
     {
         _repoPath = repoPath;
         RepoName = System.IO.Path.GetFileName(repoPath);
         _settingsService.LastProjectPath = repoPath;
+        LinkedProject = _projectService.Projects.FirstOrDefault(p => p.Path == repoPath);
+        SelectedTab = RepoDetailTab.Overview;
+        SelectedGitLabItem = null;
+        IsGitLabDetailOpen = false;
         InitializeSidebar();
         await RefreshAsync();
+
+        if (LinkedProject != null && LinkedProject.IsGitLabLinked)
+        {
+            await RefreshGitLabAsync();
+        }
+    }
+
+    /// <summary>Entry point used by the global Merge Requests/Issues nav views to jump straight
+    /// into a project's GitLab tab with a specific item selected.</summary>
+    public async void InitializeGitLabDeepLink(string repoPath, bool isMergeRequest, int iid)
+    {
+        _repoPath = repoPath;
+        RepoName = System.IO.Path.GetFileName(repoPath);
+        _settingsService.LastProjectPath = repoPath;
+        LinkedProject = _projectService.Projects.FirstOrDefault(p => p.Path == repoPath);
+        SelectedGitLabItem = null;
+        IsGitLabDetailOpen = false;
+        InitializeSidebar();
+        await RefreshAsync();
+
+        GitLabSubTab = isMergeRequest ? GitLabSubTab.MergeRequests : GitLabSubTab.Issues;
+        SelectedTab = RepoDetailTab.GitLab;
+
+        if (LinkedProject != null && LinkedProject.IsGitLabLinked)
+        {
+            await RefreshGitLabAsync();
+
+            if (isMergeRequest)
+            {
+                var match = MergeRequests.FirstOrDefault(m => m.MergeRequest.Iid == iid);
+                if (match != null) SelectMergeRequest(match);
+            }
+            else
+            {
+                var match = Issues.FirstOrDefault(i => i.Issue.Iid == iid);
+                if (match != null) SelectIssue(match);
+            }
+        }
     }
 
     private void InitializeSidebar()

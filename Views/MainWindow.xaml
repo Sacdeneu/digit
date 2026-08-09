@@ -14,6 +14,10 @@
         Background="Transparent"
         helpers:CornerRadiusHelper.CornerRadius="12">
     
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+    </Window.Resources>
+
     <WindowChrome.WindowChrome>
         <WindowChrome GlassFrameThickness="0" CornerRadius="12" CaptionHeight="40" ResizeBorderThickness="5"/>
     </WindowChrome.WindowChrome>
@@ -153,9 +157,19 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
+
+                                <!-- Global GitLab Nav Items -->
+                                <Button Command="{Binding NavigateToGlobalMergeRequestsCommand}" Width="40" Height="40" Margin="0,5" Background="Transparent" BorderThickness="0" ToolTip="Merge Requests"
+                                        Visibility="{Binding ShowMergeRequestsNav, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <iconPacks:PackIconMaterial Kind="SourceMerge" Width="20" Height="20" Foreground="{DynamicResource TextBrush}"/>
+                                </Button>
+                                <Button Command="{Binding NavigateToGlobalIssuesCommand}" Width="40" Height="40" Margin="0,5" Background="Transparent" BorderThickness="0" ToolTip="Issues"
+                                        Visibility="{Binding ShowIssuesNav, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <iconPacks:PackIconMaterial Kind="AlertCircleOutline" Width="20" Height="20" Foreground="{DynamicResource TextBrush}"/>
+                                </Button>
                             </StackPanel>
                         </ScrollViewer>
-                        
+
                         <!-- Settings/Profile (Bottom) -->
                         <StackPanel Grid.Row="2" Margin="0,0,0,15">
                              <Button Command="{Binding OpenSettingsCommand}" Width="40" Height="40" Margin="0,5" Background="Transparent" BorderThickness="0" ToolTip="Settings">

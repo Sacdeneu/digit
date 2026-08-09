@@ -219,6 +219,34 @@
                                                 </StackPanel>
                                             </StackPanel>
                                             
+                                            <!-- Bottom Right: GitLab Link Status -->
+                                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,15,15" Orientation="Horizontal">
+                                                <!-- Linked: MR / Issue count badges -->
+                                                <Border Background="#15FFFFFF" CornerRadius="4" Padding="6,2" Margin="0,0,4,0" Height="22"
+                                                        Visibility="{Binding IsGitLabLinked, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <iconPacks:PackIconMaterial Kind="SourceMerge" Width="10" Height="10" Foreground="#AAA" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding GitLabOpenMergeRequestCount}" FontSize="10" Foreground="#AAA" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Background="#15FFFFFF" CornerRadius="4" Padding="6,2" Height="22"
+                                                        Visibility="{Binding IsGitLabLinked, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <iconPacks:PackIconMaterial Kind="AlertCircleOutline" Width="10" Height="10" Foreground="#AAA" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding GitLabOpenIssueCount}" FontSize="10" Foreground="#AAA" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <!-- Not linked: single badge -->
+                                                <Border Background="#15FFFFFF" CornerRadius="4" Padding="6,2" Height="22"
+                                                        Visibility="{Binding IsGitLabLinked, Converter={StaticResource InverseBoolToVis}}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <iconPacks:PackIconMaterial Kind="CloseCircleOutline" Width="10" Height="10" Foreground="#AAA" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="Not linked" FontSize="10" Foreground="#AAA" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+
                                             <!-- Bottom Left: Editors -->
                                             <ItemsControl ItemsSource="{Binding DataContext.Editors, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="15,0,0,15">
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
